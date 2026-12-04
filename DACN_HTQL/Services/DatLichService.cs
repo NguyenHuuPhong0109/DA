@@ -294,37 +294,42 @@ public class DatLichService
 
     // ─── Lấy tiến độ hàng đợi theo PhòngKhám hôm nay ───────────────────────
     public async Task<HangDoiProgressDto?> LayTienDoHangDoiAsync(
-        int maPhong, int? soThuTuBenhNhan)
+        int maPhong, int? soThuTuBenhNhan, int? maPhieuBenhNhan = null)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var phieuHoatDong = await _db.PhieuSoThuTus
+        var phieuHoatDongRaw = await _db.PhieuSoThuTus
             .Where(p => p.MaPhong == maPhong
                      && p.NgayCapSo == today
                      && p.TrangThaiPhieu != "HoanTat"
                      && p.TrangThaiPhieu != "QuaLuot")
-            .OrderBy(p => p.MucUuTien)
-            .ThenBy(p => p.SoThuTu)
             .ToListAsync();
 
-        var dangGoi = phieuHoatDong.FirstOrDefault(p => p.TrangThaiPhieu == "DangGoi");
+        var phieuHoatDong = HangDoiService.SapXepHangDoi(phieuHoatDongRaw);
+
+        var dangGoi  = phieuHoatDong.FirstOrDefault(p => p.TrangThaiPhieu == "DangGoi");
         var dangKham = phieuHoatDong.FirstOrDefault(p => p.TrangThaiPhieu == "DangKham");
 
+        var dangChoSapXep = phieuHoatDong
+            .Where(p => p.TrangThaiPhieu == "DangCho")
+            .ToList();
+
         int? soCuaBan = soThuTuBenhNhan;
-        int soCho = soCuaBan.HasValue
-            ? phieuHoatDong.Count(p =>
-                (p.MucUuTien < (phieuHoatDong.FirstOrDefault(x => x.SoThuTu == soCuaBan.Value)?.MucUuTien ?? 3)
-                || (p.MucUuTien == (phieuHoatDong.FirstOrDefault(x => x.SoThuTu == soCuaBan.Value)?.MucUuTien ?? 3)
-                    && p.SoThuTu < soCuaBan.Value))
-                && p.TrangThaiPhieu == "DangCho")
-            : 0;
+        int soCho = 0;
+        if (maPhieuBenhNhan.HasValue || soCuaBan.HasValue)
+        {
+            var phieuCuaBan = maPhieuBenhNhan.HasValue
+                ? dangChoSapXep.FirstOrDefault(x => x.MaPhieu == maPhieuBenhNhan.Value)
+                : dangChoSapXep.FirstOrDefault(x => x.SoThuTu == soCuaBan!.Value);
+            soCho = phieuCuaBan != null ? Math.Max(0, dangChoSapXep.IndexOf(phieuCuaBan)) : 0;
+        }
 
         return new HangDoiProgressDto
         {
-            SoThuTuDangGoi  = dangGoi?.SoThuTu,
-            SoThuTuDangKham = dangKham?.SoThuTu,
-            SoCuaBan        = soCuaBan,
+            SoThuTuDangGoi         = dangGoi?.SoThuTu,
+            SoThuTuDangKham        = dangKham?.SoThuTu,
+            SoCuaBan               = soCuaBan,
             SoBenhNhanChoPhamTruoc = soCho,
-            TongDangCho     = phieuHoatDong.Count(p => p.TrangThaiPhieu == "DangCho"),
+            TongDangCho            = dangChoSapXep.Count,
         };
     }
 }

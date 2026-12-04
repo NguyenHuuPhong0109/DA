@@ -5,10 +5,10 @@ using DACN_HTQL.Models.Entities;
 namespace DACN_HTQL.Services;
 
 /// <summary>
-/// Dá»‹ch vá»¥ hĂ ng Ä‘á»£i 3 má»©c Æ°u tiĂªn:
-///   MucUuTien=1 â€” DatTruoc    mĂ£ A-xxx  (Ä‘Ăºng giá» / sá»›m / trá»… â‰¤15 phĂºt)
-///   MucUuTien=2 â€” VangLai     mĂ£ W-xxx  (walk-in)
-///   MucUuTien=3 â€” DatTruocTre mĂ£ L-xxx  (trá»… 16â€“30 phĂºt hoáº·c quay láº¡i sau QuaLuot)
+/// Dịch vụ hàng đợi 3 mức ưu tiên (A > L > W):
+///   MucUuTien=1 — DatTruoc    mã A-xxx  (đúng giờ / sớm / trễ ≤15 phút)
+///   MucUuTien=2 — DatTruocTre mã L-xxx  (trễ 16–30 phút)
+///   MucUuTien=3 — VangLai     mã W-xxx  (walk-in) hoặc quay lại sau QuaLuot
 /// </summary>
 public class HangDoiService
 {
@@ -66,7 +66,7 @@ public class HangDoiService
         else // 16â€“30 phĂºt
         {
             loaiKhach  = "DatTruocTre";
-            mucUuTien  = 3;
+            mucUuTien  = 2;
             prefix     = "L";
         }
 
@@ -127,7 +127,7 @@ public class HangDoiService
             SoThuTu         = soThuTuMoi,
             NgayCapSo       = today,
             LoaiKhach       = "VangLai",
-            MucUuTien       = 2,
+            MucUuTien       = 3,
             GioHen          = null,
             ThoiGianCheckIn = DateTime.Now,
             TrangThaiPhieu  = "DangCho",
@@ -166,35 +166,35 @@ public class HangDoiService
 
         if (!dangCho.Any()) return null;
 
-        var chuaGoiLan = now.AddMinutes(15); // cá»­a sá»• kĂ­ch hoáº¡t: GioHen â‰¤ Now + 15 phĂºt
+        var chuaGoiLan = now.AddMinutes(15); // cửa sổ kích hoạt: GioHen <= Now + 15 phút
 
-        // NhĂ³m 1: DatTruoc Ä‘Ă£ vĂ o cá»­a sá»• kĂ­ch hoáº¡t
+        // Nhóm 1: DatTruoc (A-xxx, MucUuTien == 1) đã vào cửa sổ kích hoạt
         var nhom1 = dangCho
             .Where(p => p.MucUuTien == 1 && p.GioHen.HasValue && p.GioHen.Value <= chuaGoiLan)
             .OrderBy(p => p.GioHen)
             .ThenBy(p => p.ThoiGianCheckIn)
             .ToList();
 
-        // NhĂ³m 2: VĂ£ng lai
+        // Nhóm 2: DatTruocTre (L-xxx, MucUuTien == 2 — Đặt trước đi trễ 16–30 phút)
         var nhom2 = dangCho
             .Where(p => p.MucUuTien == 2)
             .OrderBy(p => p.ThoiGianCheckIn)
             .ToList();
 
-        // NhĂ³m 3: DatTruocTre / QuaLuot quay láº¡i
+        // Nhóm 3: VangLai (W-xxx) & QuaLuot quay lại (MucUuTien == 3)
         var nhom3 = dangCho
             .Where(p => p.MucUuTien == 3)
             .OrderBy(p => p.ThoiGianCheckIn)
             .ToList();
 
-        // NhĂ³m 4 (dá»± phĂ²ng): DatTruoc chÆ°a Ä‘áº¿n cá»­a sá»•
+        // Nhóm 4 (dự phòng): DatTruoc (A-xxx, MucUuTien == 1) đến sớm chưa vào cửa sổ
         var nhom4 = dangCho
             .Where(p => p.MucUuTien == 1 && (!p.GioHen.HasValue || p.GioHen.Value > chuaGoiLan))
             .OrderBy(p => p.GioHen)
             .ThenBy(p => p.ThoiGianCheckIn)
             .ToList();
 
-        // Chá»n ngÆ°á»i Ä‘á»©ng Ä‘áº§u
+        // Chọn người đứng đầu: A (vào cửa sổ) > L > W/Khôi phục > A (đến sớm)
         PhieuSoThuTu? chon = nhom1.FirstOrDefault()
                           ?? nhom2.FirstOrDefault()
                           ?? nhom3.FirstOrDefault()
@@ -294,20 +294,27 @@ public class HangDoiService
     {
         var phieu = await _db.PhieuSoThuTus
             .Include(p => p.PhieuDatHen)
+                .ThenInclude(ph => ph!.BenhNhan)
             .FirstOrDefaultAsync(p => p.MaPhieu == maPhieu);
 
-        if (phieu == null) return "Phiáº¿u khĂ´ng tá»“n táº¡i.";
+        if (phieu == null) return "Phiếu không tồn tại.";
         if (phieu.TrangThaiPhieu != "QuaLuot")
-            return "Chá»‰ khĂ´i phá»¥c Ä‘Æ°á»£c phiáº¿u á»Ÿ tráº¡ng thĂ¡i QuĂ¡ lÆ°á»£t.";
+            return "Chỉ khôi phục được phiếu ở trạng thái Quá lượt.";
 
-        // Xuá»‘ng cuá»‘i hĂ ng Ä‘á»£i vá»›i Æ°u tiĂªn tháº¥p nháº¥t
+        // Xuống cuối hàng đợi với ưu tiên thấp nhất (Mức 3)
         phieu.TrangThaiPhieu = "DangCho";
         phieu.MucUuTien      = 3;
         phieu.SoLanGoi       = 0;
 
-        // Náº¿u phiáº¿u háº¹n Ä‘Ă£ VangHen â†’ tráº£ vá» DaXacNhan Ä‘á»ƒ trĂ¡nh khĂ³a phiáº¿u
+        // Nếu phiếu hẹn đã VangHen -> trả về DaCheckIn và hoàn lại SoLanVangHen
         if (phieu.PhieuDatHen?.TrangThaiHen == "VangHen")
+        {
             phieu.PhieuDatHen.TrangThaiHen = "DaCheckIn";
+            if (phieu.PhieuDatHen.BenhNhan != null && phieu.PhieuDatHen.BenhNhan.SoLanVangHen > 0)
+            {
+                phieu.PhieuDatHen.BenhNhan.SoLanVangHen--;
+            }
+        }
 
         await _db.SaveChangesAsync();
         return null;
@@ -364,10 +371,32 @@ public class HangDoiService
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
     /// <summary>
-    /// Äáº¿m sá»‘ phiáº¿u hĂ´m nay cá»§a phĂ²ng theo prefix loáº¡i khĂ¡ch Ä‘á»ƒ sinh STT tiáº¿p theo.
-    /// A = DatTruoc (MucUuTien=1 Ä‘Ăºng giá»)
-    /// W = VangLai  (MucUuTien=2)
-    /// L = DatTruocTre (MucUuTien=3)
+    /// Sắp xếp danh sách phiếu STT theo đúng 4 nhóm gọi khám: A (cửa sổ 15p) > L > W/Khôi phục > A (đến sớm).
+    /// </summary>
+    public static List<PhieuSoThuTu> SapXepHangDoi(
+        IEnumerable<PhieuSoThuTu> items, TimeOnly? mockGioHienTai = null)
+    {
+        var now = mockGioHienTai ?? TimeOnly.FromDateTime(DateTime.Now);
+        var chuaGoiLan = now.AddMinutes(15);
+
+        return items
+            .OrderBy(p =>
+            {
+                if (p.MucUuTien == 1 && p.GioHen.HasValue && p.GioHen.Value <= chuaGoiLan) return 1;
+                if (p.MucUuTien == 2) return 2;
+                if (p.MucUuTien == 3) return 3;
+                return 4;
+            })
+            .ThenBy(p => p.MucUuTien == 1 ? (p.GioHen ?? TimeOnly.MaxValue) : TimeOnly.MinValue)
+            .ThenBy(p => p.ThoiGianCheckIn)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Đếm số phiếu hôm nay của phòng theo prefix loại khách để sinh STT tiếp theo.
+    /// A = DatTruoc (MucUuTien=1 đúng giờ)
+    /// L = DatTruocTre (MucUuTien=2 trễ 16–30 phút)
+    /// W = VangLai (MucUuTien=3)
     /// </summary>
     private async Task<int> DemSoThuTuTiepTheoAsync(int maPhong, DateOnly ngay, string prefix)
     {

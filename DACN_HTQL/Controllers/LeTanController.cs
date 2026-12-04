@@ -50,16 +50,14 @@ public class LeTanController : Controller
 
         if (maPhong.HasValue)
         {
-            // Hàng đợi hôm nay — sắp theo thuật toán 3 mức
-            var hangDoi = await _db.PhieuSoThuTus
+            // Hàng đợi hôm nay — sắp theo thuật toán 4 nhóm (A cửa sổ 15p > L > W/Khôi phục > A sớm)
+            var hangDoiRaw = await _db.PhieuSoThuTus
                 .Include(p => p.BenhNhan)
                 .Include(p => p.PhieuDatHen)
                 .Where(p => p.MaPhong == maPhong.Value && p.NgayCapSo == today)
-                .OrderBy(p => p.MucUuTien)
-                .ThenBy(p => p.GioHen == null)
-                .ThenBy(p => p.GioHen)
-                .ThenBy(p => p.ThoiGianCheckIn)
                 .ToListAsync();
+
+            var hangDoi = HangDoiService.SapXepHangDoi(hangDoiRaw);
 
             vm.HangDoi    = hangDoi;
             vm.SoDangCho  = hangDoi.Count(h => h.TrangThaiPhieu == "DangCho");

@@ -303,9 +303,9 @@ public class DatLichController : Controller
 
     // ─── AJAX: Tiến độ hàng đợi (poll mỗi 15s) ─────────────────────────────
     [HttpGet]
-    public async Task<IActionResult> TienDoHangDoi(int maPhong, int? soThuTu)
+    public async Task<IActionResult> TienDoHangDoi(int maPhong, int? soThuTu, int? maPhieu = null)
     {
-        var dto = await _datLichSvc.LayTienDoHangDoiAsync(maPhong, soThuTu);
+        var dto = await _datLichSvc.LayTienDoHangDoiAsync(maPhong, soThuTu, maPhieu);
         return Json(dto);
     }
 
@@ -376,7 +376,7 @@ public class DatLichController : Controller
                 && stt.TrangThaiPhieu is "DangCho" or "DangGoi" or "DangKham")
             {
                 tienDo = await _datLichSvc.LayTienDoHangDoiAsync(
-                    p.KhungGio.CaTruc.MaPhong, stt.SoThuTu);
+                    p.KhungGio.CaTruc.MaPhong, stt.SoThuTu, stt.MaPhieu);
             }
 
             // Kiểm tra điều kiện hủy

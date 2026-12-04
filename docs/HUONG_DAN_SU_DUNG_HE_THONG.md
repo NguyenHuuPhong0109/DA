@@ -248,7 +248,7 @@ Dữ liệu ban đầu đã được thiết lập sẵn trong hệ thống qua 
      * Mức ưu tiên được gán: **`MucUuTien = 1`** (Ưu tiên cao nhất).
    - **Trường hợp 2 - Đến trễ từ 16 đến 30 phút:**  
      * Hệ thống cấp số thứ tự có tiền tố **`L`** (Late - VD: `L-001`).
-     * Mức ưu tiên bị hạ xuống: **`MucUuTien = 3`** (Xếp sau khách vãng lai).
+     * Mức ưu tiên được gán: **`MucUuTien = 2`** (Xếp sau khách đặt trước đúng giờ nhưng vẫn xếp trước khách vãng lai).
    - **Trường hợp 3 - Đến trễ quá 30 phút so với giờ hẹn (`BR-05`):**  
      * Hệ thống từ chối check-in với thông báo lỗi màu đỏ:  
        *"Bệnh nhân đến trễ hơn 30 phút (giờ hẹn HH:mm). Phiếu đã quá hạn vắng hẹn. Vui lòng tiếp nhận theo diện khách vãng lai."*
@@ -270,7 +270,7 @@ Dữ liệu ban đầu đã được thiết lập sẵn trong hệ thống qua 
    - Bước 4: Bấm nút **"Cấp số vãng lai"**.
 4. **Kết quả hệ thống & Quy tắc lưu ý (BR-04):**  
    - Cấp số thứ tự có tiền tố **`W`** (Walk-in - VD: `W-001`, `W-002`).
-   - Mức ưu tiên được gán: **`MucUuTien = 2`** (Xếp sau khách đặt trước đúng giờ và xếp trước khách trễ hẹn/qua lượt).
+   - Mức ưu tiên được gán: **`MucUuTien = 3`** (Xếp sau khách đặt trước đúng giờ và khách đặt trước đến trễ `L-xxx`, ngang nhóm khôi phục sau quá lượt).
 
 ---
 
@@ -330,11 +330,11 @@ Dữ liệu ban đầu đã được thiết lập sẵn trong hệ thống qua 
    - Đường dẫn: `/BacSi/Index` (Cụm nút điều khiển).
 3. **Hướng dẫn thao tác từng bước:**  
    - Bấm nút to màu xanh dương: **"Gọi số tiếp theo"** (`.btn-primary`).
-4. **Kết quả hệ thống & Quy tắc lưu ý (Thuật toán 3 cấp ưu tiên):**  
+4. **Kết quả hệ thống & Quy tắc lưu ý (Thuật toán 3 cấp ưu tiên A > L > W):**  
    - Hệ thống tự động lọc và gọi theo thứ tự chuẩn xác:
      * **Ưu tiên 1:** Khách đặt trước đến đúng giờ (`A-xxx`) **đã bước vào cửa sổ kích hoạt** (Giờ hẹn <= Giờ hiện tại + 15 phút).
-     * **Ưu tiên 2:** Khách vãng lai (`W-xxx`) theo thứ tự check-in trước vào trước.
-     * **Ưu tiên 3:** Khách đặt trước đến trễ (`L-xxx`) hoặc khách từng bị qua lượt được khôi phục.
+     * **Ưu tiên 2:** Khách đặt trước đến trễ 16–30 phút (`L-xxx`) theo thứ tự check-in trước vào trước.
+     * **Ưu tiên 3:** Khách vãng lai (`W-xxx`) và khách từng bị qua lượt được khôi phục theo thứ tự check-in trước vào trước.
    - *Quy tắc chống nhảy cóc:* Nếu bệnh nhân `A` đến quá sớm (trước giờ hẹn > 15 phút) và trong phòng đang có khách `W` chờ, hệ thống sẽ gọi khách `W` trước chứ không cho khách `A` nhảy cóc.
    - *Quy tắc không làm nghẽn buồng khám:* Nếu khách `A` chưa có mặt check-in, bác sĩ bấm gọi số sẽ được hệ thống phân bổ ngay khách `W` vào khám, buồng khám không bị trống.
 
@@ -536,10 +536,10 @@ Nhằm đảm bảo tính minh bạch, công bằng và kỷ luật vận hành 
   - Cùng một số điện thoại không được phép có 02 lịch hẹn hợp lệ giao nhau thời gian trong cùng một ngày.
 * **BR-03 (Tái sử dụng Khung giờ sau khi Hủy):**
   - Ngay khi một phiếu hẹn được hủy hợp lệ, khung giờ tương ứng ngay lập tức tự động mở lại trạng thái `ConTrong` để phục vụ bệnh nhân khác.
-* **BR-04 (Phân loại Thứ tự Hàng đợi 3 cấp):**
-  - Cấp 1 (`A-xxx`, `MucUuTien = 1`): Bệnh nhân đặt trước đến đúng giờ (hoặc sớm).
-  - Cấp 2 (`W-xxx`, `MucUuTien = 2`): Khách vãng lai đến quầy tiếp đón trực tiếp.
-  - Cấp 3 (`L-xxx`, `MucUuTien = 3`): Khách đặt trước đến trễ (16–30 phút) hoặc khách qua lượt được khôi phục.
+* **BR-04 (Phân loại Thứ tự Hàng đợi 3 cấp A > L > W):**
+  - Cấp 1 (`A-xxx`, `MucUuTien = 1`): Bệnh nhân đặt trước đến đúng giờ (hoặc sớm / trễ ≤ 15 phút).
+  - Cấp 2 (`L-xxx`, `MucUuTien = 2`): Khách đặt trước đến trễ (16–30 phút).
+  - Cấp 3 (`W-xxx` / Khôi phục, `MucUuTien = 3`): Khách vãng lai đến quầy tiếp đón trực tiếp hoặc khách qua lượt được khôi phục.
 * **BR-05 (Chế tài Đến trễ > 30 phút & Tự động Vắng hẹn):**
   - Bệnh nhân đến trễ quá 30 phút bị từ chối check-in theo diện đặt trước, phải chuyển sang xếp hàng vãng lai.
   - Tiến trình chạy ngầm (`VangHenBackgroundService`) tự động chuyển các phiếu quá 30 phút chưa check-in sang trạng thái `VangHen`.

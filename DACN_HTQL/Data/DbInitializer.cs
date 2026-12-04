@@ -806,7 +806,7 @@ public static class DbInitializer
                 });
             }
 
-            // 3. 4 khách vãng lai ĐANG CHỜ (W-001 đến W-004)
+            // 3. 4 khách vãng lai ĐANG CHỜ (W-001 đến W-004, MucUuTien = 3)
             for (int w = 1; w <= 4; w++)
             {
                 var bnW = allBn[normalBnIdx++ % allBn.Count];
@@ -815,7 +815,7 @@ public static class DbInitializer
                     SoThuTu         = w,
                     NgayCapSo       = today,
                     LoaiKhach       = "VangLai",
-                    MucUuTien       = 2,
+                    MucUuTien       = 3,
                     GioHen          = null,
                     ThoiGianCheckIn = now.AddMinutes(-15 + w * 2),
                     SoLanGoi        = 0,
@@ -826,7 +826,7 @@ public static class DbInitializer
                 });
             }
 
-            // 4. 2 khách đặt trước đến trễ ĐANG CHỜ (L-001, L-002, MucUuTien = 3)
+            // 4. 2 khách đặt trước đến trễ ĐANG CHỜ (L-001, L-002, MucUuTien = 2)
             for (int l = 1; l <= 2; l++)
             {
                 var slotL = roomSlots[5 + l];
@@ -853,7 +853,7 @@ public static class DbInitializer
                     SoThuTu         = l,
                     NgayCapSo       = today,
                     LoaiKhach       = "DatTruocTre",
-                    MucUuTien       = 3,
+                    MucUuTien       = 2,
                     GioHen          = TimeOnly.FromDateTime(now.AddMinutes(-25 + l * 3)),
                     ThoiGianCheckIn = now.AddMinutes(-6 + l),
                     SoLanGoi        = 0,
@@ -907,7 +907,7 @@ public static class DbInitializer
                 SoThuTu         = 5, // W-005
                 NgayCapSo       = today,
                 LoaiKhach       = "VangLai",
-                MucUuTien       = 2,
+                MucUuTien       = 3,
                 GioHen          = null,
                 ThoiGianCheckIn = now.AddMinutes(-40),
                 ThoiGianGoiSo   = now.AddMinutes(-16),

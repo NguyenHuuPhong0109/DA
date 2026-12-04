@@ -65,13 +65,13 @@ Publish Release: Succeeded (./publish_verify)
   - Đăng nhập Cổng nội bộ, menu lọc đúng thẩm quyền.
   - Xem và lọc danh sách lịch hẹn trong ngày; duyệt phiếu `ChoXacNhan` cho bệnh nhân có cờ cảnh báo.
   - Hiển thị cảnh báo đỏ nổi bật với bệnh nhân vắng hẹn >= 2 lần (`CoCanhBao = true`).
-  - Check-in đặt trước: Đúng giờ cấp `A-xxx` (ưu tiên 1); trễ 16-30 phút cấp `L-xxx` (ưu tiên 3); trễ > 30 phút từ chối theo lịch hẹn.
-  - Tiếp nhận khách vãng lai: Tự động điền thông tin khách quen qua SĐT, gợi ý phòng ít người chờ nhất, cấp `W-xxx` (ưu tiên 2).
-  - Khôi phục bệnh nhân bị bác sĩ bấm "Qua lượt" trở lại hàng chờ (`DangCho`, ưu tiên 3).
+  - Check-in đặt trước: Đúng giờ cấp `A-xxx` (ưu tiên 1); trễ 16-30 phút cấp `L-xxx` (ưu tiên 2); trễ > 30 phút từ chối theo lịch hẹn.
+  - Tiếp nhận khách vãng lai: Tự động điền thông tin khách quen qua SĐT, gợi ý phòng ít người chờ nhất, cấp `W-xxx` (ưu tiên 3).
+  - Khôi phục bệnh nhân bị bác sĩ bấm "Qua lượt" trở lại hàng chờ (`DangCho`, ưu tiên 3, đồng thời hoàn lại `SoLanVangHen` nếu phiếu hẹn trước đó bị đánh dấu `VangHen`).
   - Quét quá hạn vắng hẹn thủ công cập nhật `VangHen`, tăng `SoLanVangHen`, bật cảnh báo.
 - **Bác sĩ (`bacsi01`, `bacsi02`, `bacsi03`):**
   - Đăng nhập tự động chọn buồng khám được phân công hôm nay.
-  - Gọi số tiếp theo tuân thủ thuật toán 3 cấp ưu tiên (A -> W -> L), khách A đến sớm không nhảy cóc, gọi ngay W nếu A chưa check-in.
+  - Gọi số tiếp theo tuân thủ thuật toán 3 cấp ưu tiên (A -> L -> W), khách A đến sớm không nhảy cóc, gọi ngay L hoặc W nếu A chưa check-in.
   - Gọi lại tối đa 3 lần (`SoLanGoi <= 3`), khóa nút sau lần 3, hiển thị khuyến nghị bấm "Qua lượt".
   - Bắt đầu khám (`DangKham`) và Hoàn tất khám (`HoanTat`), tự động đồng bộ `PhieuDatHen.TrangThaiHen = "DaKham"`.
   - Loa gọi số Bluetooth: Phát chuông Ding-dong Web Audio API, đọc TTS Web Speech API tiếng Việt rõ ràng, thanh trượt âm lượng/tốc độ/chọn giọng.

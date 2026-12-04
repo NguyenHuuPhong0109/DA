@@ -1,11 +1,11 @@
 ﻿# BÁO CÁO KẾT QUẢ KIỂM THỬ HỆ THỐNG TỰ ĐỘNG (TEST REPORT)
 ## Dự án: DACN_HTQL — Hệ thống Đặt lịch khám & Điều phối hàng đợi phòng khám (HTTT-13)
 
-- **Ngày thực hiện:** 20/11/2026
+- **Ngày thực hiện:** 05/12/2026
 - **Môi trường kiểm thử:** .NET 11.0 (SDK 11.0.100) | xUnit 2.9.3 | Microsoft.AspNetCore.Mvc.Testing 11.0.0
 - **Cơ sở dữ liệu:** Microsoft SQL Server 2022 (Database: `DACN_HTQL`)
-- **Tổng số Test Case:** 19/19 PASSED (100%)
-- **Số lượng Bug phát hiện & sửa triệt để:** 02 bugs nghiệp vụ
+- **Tổng số Test Case:** 22/22 PASSED (100%)
+- **Số lượng Bug phát hiện & sửa triệt để:** 03 bugs nghiệp vụ
 
 ---
 
@@ -13,16 +13,16 @@
 
 | Nhóm kịch bản | Mô tả nghiệp vụ kiểm chứng | Số TC | Đạt (Pass) | Thất bại (Fail) | Tỷ lệ Đạt |
 |:---|:---|:---:|:---:|:---:|:---:|
-| **TC-01** | Happy Path: Sinh khung đệm -> Đặt lịch -> Check-in A-xxx -> Bắt đầu khám -> Hoàn tất DaKham | 2 | 2 | 0 | 100% |
+| **TC-01** | Happy Path: Sinh khung đệm -> Đặt lịch -> Check-in A-xxx -> Bắt đầu khám -> Hoàn tất DaKham & Fix BacSiController | 3 | 3 | 0 | 100% |
 | **TC-02** | Concurrency: 2 tác vụ đặt cùng 1 slot song song -> Chống race condition qua RowVersion / Filtered Index | 1 | 1 | 0 | 100% |
-| **TC-03** | Ngoại lệ & Thuật toán hàng đợi: Cửa sổ 30p, chặn hủy < 2h, trùng lịch, hàng đợi 3 mức, vắng hẹn | 9 | 9 | 0 | 100% |
+| **TC-03** | Ngoại lệ & Thuật toán hàng đợi: Cửa sổ 30p, chặn hủy < 2h, trùng lịch, hàng đợi A > L > W, hoàn SoLanVangHen, vắng hẹn | 11 | 11 | 0 | 100% |
 | **TC-04** | Bảo mật RBAC: Chặn trái quyền (BenhNhan, LeTan vào Admin/BacSi), chặn khách vãng lai gửi POST | 6 | 6 | 0 | 100% |
 | **TC-05** | Đối chiếu KPI: So sánh 4 chỉ số KPI giữa BaoCaoService.cs và script Verify_KPI_SQL.sql | 1 | 1 | 0 | 100% |
-| **TỔNG CỘNG** | **Toàn bộ hệ thống Backend, Service & Controller** | **19** | **19** | **0** | **100%** |
+| **TỔNG CỘNG** | **Toàn bộ hệ thống Backend, Service & Controller** | **22** | **22** | **0** | **100%** |
 
 ---
 
-## II. BẢNG CHI TIẾT KẾT QUẢ KIỂM THỬ 19 TEST CASES
+## II. BẢNG CHI TIẾT KẾT QUẢ KIỂM THỬ 22 TEST CASES
 
 | Mã TC | Tên kịch bản | Đầu vào (Input) | Kết quả mong đợi (Expected) | Kết quả thực tế (Actual) | Trạng thái |
 |:---|:---|:---|:---|:---|:---:|
@@ -34,10 +34,12 @@
 | **TC03.3** | Chặn 1 SĐT đặt 2 lịch cùng ngày | SĐT `0966xxx` đặt 2 lịch khác khung giờ trong cùng ngày | Lần 1: Thành công; Lần 2: Bị chặn ("Bạn đã có lịch khám khác trong ngày này..."); Khác ngày: Hợp lệ | Lần 2 bị chặn với đúng thông báo lỗi; đặt ngày hôm sau được chấp nhận | **PASS** |
 | **TC03.4** | Hủy lịch hợp lệ mở lại KhungGio | Phiếu hẹn hợp lệ (> 2 giờ) thực hiện hủy qua `HuyLichAsync` | `PhieuDatHen.TrangThaiHen = "DaHuy"`; `KhungGio.TrangThai = "ConTrong"` (cho phép người khác đặt) | Phiếu hẹn chuyển thành `DaHuy`, slot khung giờ được mở lại trạng thái `ConTrong` | **PASS** |
 | **TC03.5** | Khách đến sớm không nhảy cóc hàng đợi | Khách A hẹn lúc `Now + 25p` đến sớm; Khách W vãng lai đang chờ | Thuật toán kích hoạt cửa sổ 15p: Khách A chưa tới giờ hẹn nên gọi khách W vãng lai trước | Khách W (`VangLai`) được gọi trước; Khách A không bị nhảy cóc | **PASS** |
-| **TC03.6** | Khách đến trễ 16-30 phút gán ưu tiên thấp | Khách có giờ hẹn cách đây 20 phút đến check-in | Được check-in nhưng gán `LoaiKhach = "DatTruocTre"`, `MucUuTien = 3`, prefix `L-xxx` | Cấp số thứ tự `L-xxx`, `MucUuTien = 3`, xếp sau khách đúng giờ và vãng lai | **PASS** |
-| **TC03.7** | Khách đặt hẹn chưa đến, gọi ngay vãng lai | Khách hẹn chưa check-in; có khách vãng lai W check-in đang chờ | Gọi ngay khách W (`DangGoi`, `Prefix = "W"`) không làm gián đoạn phòng khám | Hệ thống gọi ngay khách vãng lai W-xxx vào phòng khám | **PASS** |
+| **TC03.6** | Khách đến trễ 16-30 phút gán ưu tiên mức 2 | Khách có giờ hẹn cách đây 20 phút đến check-in | Được check-in với `LoaiKhach = "DatTruocTre"`, `MucUuTien = 2`, prefix `L-xxx` (xếp sau A, trước W) | Cấp số thứ tự `L-xxx`, `MucUuTien = 2`, xếp sau khách đúng giờ và trước vãng lai | **PASS** |
+| **TC03.7** | Khách đặt hẹn chưa đến, gọi ngay vãng lai | Khách hẹn chưa check-in; có khách vãng lai W check-in đang chờ | Gọi ngay khách W (`DangGoi`, `Prefix = "W"`, `MucUuTien = 3`) không làm gián đoạn phòng khám | Hệ thống gọi ngay khách vãng lai W-xxx vào phòng khám | **PASS** |
 | **TC03.8** | Giới hạn gọi lại tối đa 3 lần | Bác sĩ thực hiện gọi lại (Recall) liên tiếp 4 lần | Lần 1: `SoLanGoi = 2`; Lần 2: `SoLanGoi = 3`; Lần 3: Trả về `null` (chặn gọi thêm, giữ nguyên 3) | Lần thứ 4 bị chặn, `SoLanGoi` trong DB dừng ở 3 không vượt quá | **PASS** |
 | **TC03.9** | Quét tự động No-Show và cảnh báo | Phiếu quá hạn 30p chưa check-in; BN có sẵn 1 lần vắng hẹn | Phiếu -> `VangHen`; `SoLanVangHen` tăng lên 2; tự động kích hoạt `CoCanhBao = true` | Phiếu chuyển thành `VangHen`, số lần vắng hẹn đạt 2 và cờ `CoCanhBao` tự động bật `true` | **PASS** |
+| **TC03.10** | Ưu tiên gọi khách trễ L trước vãng lai W (A > L > W) | Phòng có 1 khách W (check-in sớm) và 1 khách L trễ 20p (check-in sau) | Gọi số lần 1 chọn khách L (`Prefix = "L"`, `MucUuTien = 2`); lần 2 mới chọn khách W (`Prefix = "W"`, `MucUuTien = 3`) | Hệ thống gọi đúng khách L trước, sau đó mới gọi khách W | **PASS** |
+| **TC03.11** | Hoàn lại `SoLanVangHen` khi khôi phục lượt | Phiếu hẹn đã check-in bị `QuaLuot` (chuyển `VangHen`, `SoLanVangHen = 1`), sau đó lễ tân khôi phục | `TrangThaiPhieu = "DangCho"`, `MucUuTien = 3`, `SoLanGoi = 0`, `TrangThaiHen = "DaCheckIn"`, `SoLanVangHen = 0` | Phiếu được khôi phục về hàng chờ mức 3 và hoàn lại `SoLanVangHen` về 0 chính xác | **PASS** |
 | **TC04.1** | Chặn khách chưa đăng nhập POST đặt lịch | Unauthenticated POST tới `/DatLich/XacNhan` | Chặn truy cập: Chuyển hướng 302 về `/TaiKhoan/DangNhap` hoặc trả về 401 | Chuyển hướng 302 về `/TaiKhoan/DangNhap?ReturnUrl=...` | **PASS** |
 | **TC04.2** | Chặn BenhNhan truy cập Admin Dashboard | Client với Role `BenhNhan` truy cập `GET /Admin` | Chặn: HTTP 403 Forbidden hoặc chuyển hướng `/TaiKhoan/KhongCoQuyen` | Chặn truy cập và chuyển hướng về `/TaiKhoan/KhongCoQuyen` | **PASS** |
 | **TC04.3** | Chặn BenhNhan truy cập Màn hình Bác sĩ | Client với Role `BenhNhan` truy cập `GET /BacSi` | Chặn: HTTP 403 Forbidden hoặc chuyển hướng `/TaiKhoan/KhongCoQuyen` | Chặn truy cập và chuyển hướng về `/TaiKhoan/KhongCoQuyen` | **PASS** |
@@ -83,7 +85,7 @@ Trong quá trình chạy kiểm thử tự động, hệ thống đã phát hi�
 ---
 
 ## V. KẾT LUẬN
-Hệ thống `DACN_HTQL` đã hoàn thành xuất sắc GIAI ĐOẠN 6A:
-- Đạt **100% Test Passed (19/19)** trên xUnit test suite.
+Hệ thống `DACN_HTQL` đã hoàn thành kiểm thử tự động:
+- Đạt **100% Test Passed (22/22)** trên xUnit test suite.
 - Bản build đạt **0 Errors, 0 Warnings**.
-- Tất cả các ràng buộc bảo mật RBAC, chống đặt trùng Concurrency và đối chiếu KPI SQL thuần đều đạt độ chính xác 100%.
+- Tất cả các ràng buộc bảo mật RBAC, chống đặt trùng Concurrency, quy tắc ưu tiên hàng đợi `A > L > W`, hoàn `SoLanVangHen` khi khôi phục lượt và đối chiếu KPI SQL thuần đều đạt độ chính xác 100%.

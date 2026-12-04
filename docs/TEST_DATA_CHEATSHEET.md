@@ -67,14 +67,14 @@ Tại **mỗi phòng khám** (`Phòng 101`, `Phòng 102`, `Phòng 103`, `Phòng 
 | **`A-003`** | `1` (Cao nhất) | `DatTruoc` | `DangCho` | Khách đặt trước đến đúng giờ, chuẩn bị đến lượt |
 | **`A-004`** | `1` (Cao nhất) | `DatTruoc` | `DangCho` | Khách đặt trước đến đúng giờ |
 | **`A-005`** | `1` (Cao nhất) | `DatTruoc` | `DangCho` | **Khách đến sớm hơn giờ hẹn > 30 phút:** Kiểm chứng thuật toán **không cho nhảy cóc** trước khách `W` đang chờ |
-| **`W-001`** | `2` (Trung bình) | `VangLai` | `DangCho` | Khách vãng lai đến trước, được gọi sau khách A đúng giờ và trước khách A đến quá sớm |
-| **`W-002`** | `2` (Trung bình) | `VangLai` | `DangCho` | Khách vãng lai chờ lượt tiếp theo |
-| **`W-003`** | `2` (Trung bình) | `VangLai` | `DangCho` | Khách vãng lai |
-| **`W-004`** | `2` (Trung bình) | `VangLai` | `DangCho` | Khách vãng lai |
-| **`L-001`** | `3` (Ưu tiên thấp) | `DatTruocTre` | `DangCho` | Khách đặt trước đến trễ 16–30 phút, xếp sau khách vãng lai |
-| **`L-002`** | `3` (Ưu tiên thấp) | `DatTruocTre` | `DangCho` | Khách đặt trước đến trễ |
+| **`W-001`** | `3` (Vãng lai) | `VangLai` | `DangCho` | Khách vãng lai đến trước, được gọi sau khách A đúng giờ và khách trễ L, nhưng trước khách A đến quá sớm |
+| **`W-002`** | `3` (Vãng lai) | `VangLai` | `DangCho` | Khách vãng lai chờ lượt tiếp theo |
+| **`W-003`** | `3` (Vãng lai) | `VangLai` | `DangCho` | Khách vãng lai |
+| **`W-004`** | `3` (Vãng lai) | `VangLai` | `DangCho` | Khách vãng lai |
+| **`L-001`** | `2` (Trung bình) | `DatTruocTre` | `DangCho` | Khách đặt trước đến trễ 16–30 phút, xếp sau nhóm A đúng giờ và trước khách vãng lai |
+| **`L-002`** | `2` (Trung bình) | `DatTruocTre` | `DangCho` | Khách đặt trước đến trễ |
 | **`A-006`** | `1` (Đã gọi 3 lần) | `DatTruoc` | `QuaLuot` | Bị chuyển qua lượt (`SoLanGoi = 3`). Dùng để test nút **"Khôi phục lượt"** của Lễ tân |
-| **`W-005`** | `2` (Đã gọi 3 lần) | `VangLai` | `QuaLuot` | Khách vãng lai bị qua lượt. Dùng để test nút **"Khôi phục lượt"** của Lễ tân |
+| **`W-005`** | `3` (Đã gọi 3 lần) | `VangLai` | `QuaLuot` | Khách vãng lai bị qua lượt. Dùng để test nút **"Khôi phục lượt"** của Lễ tân |
 
 ---
 

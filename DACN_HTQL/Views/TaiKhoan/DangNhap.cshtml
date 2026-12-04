@@ -19,6 +19,16 @@
             <div class="alert alert--error" role="alert" style="margin-bottom:var(--space-md)">@TempData["Error"]</div>
         }
 
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+        {
+            <div class="alert alert--error" role="alert" style="margin-bottom:var(--space-md)">
+                @foreach (var error in ViewData.ModelState[string.Empty]!.Errors)
+                {
+                    <div>@Html.Raw(error.ErrorMessage)</div>
+                }
+            </div>
+        }
+
         <form method="post" asp-action="DangNhap" novalidate id="loginForm">
             @Html.AntiForgeryToken()
             <input type="hidden" name="ReturnUrl" value="@Context.Request.Query["ReturnUrl"]" />

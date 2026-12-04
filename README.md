@@ -84,10 +84,10 @@ DACN_HTQL/
 
 - **Quy mô danh mục chuẩn:** 10 chuyên khoa lâm sàng, 10 phòng khám khang trang (Phòng 101 – 110), 10 bác sĩ chuyên khoa với đầy đủ ca trực sáng/chiều/tối.
 - **Bộ nhận diện hình ảnh y khoa SVG Duotone xanh lá:** Toàn bộ 10 chuyên khoa được tích hợp hình minh họa SVG duotone chuẩn `healthicons` tối ưu màu sắc xanh lá (#16A34A / #DCFCE7), phong cách tối giản phẳng và không gây rối mắt.
-- **Kiến trúc Hàng đợi 3 luồng thông minh (Priority Queue):**
+- **Kiến trúc Hàng đợi 3 luồng thông minh (Priority Queue A > L > W):**
   - `A-xxx` (Lượt đúng giờ): Dành cho bệnh nhân đặt trước check-in đúng giờ hoặc trễ $\le 15$ phút (Mức ưu tiên 1).
-  - `L-xxx` (Lượt đến trễ): Dành cho bệnh nhân đặt trước đến trễ 16–30 phút, bảo lưu lượt nhưng xếp sau lượt đúng giờ và vãng lai (Mức ưu tiên 3).
-  - `W-xxx` (Lượt vãng lai): Dành cho bệnh nhân đăng ký trực tiếp tại quầy chưa đặt trước (Mức ưu tiên 2).
+  - `L-xxx` (Lượt đến trễ): Dành cho bệnh nhân đặt trước đến trễ 16–30 phút, hạ ưu tiên sau lượt đúng giờ nhưng xếp trước khách vãng lai (Mức ưu tiên 2).
+  - `W-xxx` (Lượt vãng lai): Dành cho bệnh nhân đăng ký trực tiếp tại quầy chưa đặt trước hoặc khách qua lượt được khôi phục (Mức ưu tiên 3).
   - Khách đến sớm $> 30$ phút được bảo vệ không nhảy cóc trước khách vãng lai đã chờ sẵn.
 - **Quy tắc cảnh báo vắng hẹn (BR-06):**
   - Quá 30 phút sau giờ hẹn chưa check-in: Hệ thống tự động chuyển trạng thái `VangHen` và tăng bộ đếm vắng hẹn.

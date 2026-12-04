@@ -195,10 +195,10 @@ public class TC03_NgoaiLeVaHangDoiTests
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 4. Thuật toán hàng đợi 3 mức:
+    // 4. Thuật toán hàng đợi 3 mức (A > L > W):
     //    - Khách đến sớm (> 15 phút) không nhảy cóc giành lượt
-    //    - Khách trễ 16-30 phút bị gán MucUuTien = 3 (prefix L)
-    //    - Khách A chưa check-in thì gọi ngay W-xxx
+    //    - Khách trễ 16-30 phút bị gán MucUuTien = 2 (prefix L)
+    //    - Khách A chưa check-in thì gọi ngay W-xxx (MucUuTien = 3)
     //    - Gọi lại tối đa 3 lần không vượt SoLanGoi = 3
     // ─────────────────────────────────────────────────────────────
     [Fact]
@@ -238,13 +238,13 @@ public class TC03_NgoaiLeVaHangDoiTests
             MaBenhNhan = bnA.MaBenhNhan
         };
 
-        // Khách W: Vãng lai (MucUuTien = 2), check-in trước
+        // Khách W: Vãng lai (MucUuTien = 3), check-in trước
         var phieuSTT_W = new PhieuSoThuTu
         {
             SoThuTu = 1,
             NgayCapSo = today,
             LoaiKhach = "VangLai",
-            MucUuTien = 2,
+            MucUuTien = 3,
             GioHen = null,
             ThoiGianCheckIn = DateTime.Today.AddHours(8).AddMinutes(50),
             TrangThaiPhieu = "DangCho",
@@ -265,7 +265,7 @@ public class TC03_NgoaiLeVaHangDoiTests
     }
 
     [Fact]
-    public async Task HangDoi_KhachDenTre16Den30Phut_BiGanMucUuTien3_PrefixL()
+    public async Task HangDoi_KhachDenTre16Den30Phut_BiGanMucUuTien2_PrefixL()
     {
         using var db = TestDbFixture.CreateContext();
         var hangDoiService = new HangDoiService(db);
@@ -338,7 +338,7 @@ public class TC03_NgoaiLeVaHangDoiTests
         Assert.Null(err);
         Assert.NotNull(phieuSTT);
         Assert.Equal("DatTruocTre", phieuSTT.LoaiKhach);
-        Assert.Equal(3, phieuSTT.MucUuTien);
+        Assert.Equal(2, phieuSTT.MucUuTien);
 
         var maSTT = HangDoiService.FormatSoThuTu(phieuSTT);
         Assert.StartsWith("L-", maSTT);
@@ -366,7 +366,7 @@ public class TC03_NgoaiLeVaHangDoiTests
             "0922" + Random.Shared.Next(100000, 999999), testPhong.MaPhong);
         Assert.NotNull(phieuW);
         Assert.Equal("VangLai", phieuW.LoaiKhach);
-        Assert.Equal(2, phieuW.MucUuTien);
+        Assert.Equal(3, phieuW.MucUuTien);
         Assert.Equal("DangCho", phieuW.TrangThaiPhieu);
 
         // Gọi số tiếp theo -> Gọi ngay khách W
@@ -516,5 +516,213 @@ public class TC03_NgoaiLeVaHangDoiTests
         Assert.NotNull(bnSauQuet);
         Assert.Equal(2, bnSauQuet.SoLanVangHen);
         Assert.True(bnSauQuet.CoCanhBao, "Bệnh nhân có 2 lần vắng hẹn phải được bật cờ CoCanhBao = true");
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 6. Kiểm tra ưu tiên A > L > W và hoàn SoLanVangHen khi khôi phục
+    // ─────────────────────────────────────────────────────────────
+    [Fact]
+    public async Task GoiSoTiepTheo_UuTienDatTruocTre_TruocVangLai()
+    {
+        using var db = TestDbFixture.CreateContext();
+        var hangDoiService = new HangDoiService(db);
+        var bacSi = await db.BacSis.FirstAsync();
+        var admin = await db.TaiKhoans.FirstAsync(t => t.TenTaiKhoan == "admin");
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var testPhong = new PhongKham
+        {
+            TenPhong = "Phòng Ưu Tiên L-W " + Guid.NewGuid().ToString("N")[..6],
+            MaChuyenKhoa = bacSi.MaChuyenKhoa,
+            TrangThai = "HoatDong"
+        };
+        db.PhongKhams.Add(testPhong);
+        await db.SaveChangesAsync();
+
+        // 1. Khách vãng lai W check-in sớm hơn
+        var (phieuW, _) = await hangDoiService.CheckInVangLaiAsync(
+            "0915" + Random.Shared.Next(100000, 999999), testPhong.MaPhong);
+        phieuW.ThoiGianCheckIn = DateTime.Now.AddMinutes(-10);
+        await db.SaveChangesAsync();
+        Assert.Equal(3, phieuW.MucUuTien);
+
+        // 2. Khách đặt trước trễ 20 phút (L) check-in sau
+        var bnL = new BenhNhan
+        {
+            TenBenhNhan = "Khách Trễ L",
+            SoDienThoai = "0916" + Random.Shared.Next(100000, 999999)
+        };
+        db.BenhNhans.Add(bnL);
+        await db.SaveChangesAsync();
+
+        var thoiDiemHenTre20Phut = DateTime.Now.AddMinutes(-20);
+        var ngayTrucL = DateOnly.FromDateTime(thoiDiemHenTre20Phut);
+        var gioHenL = TimeOnly.FromDateTime(thoiDiemHenTre20Phut);
+        var gioKetThucCa = gioHenL.AddHours(1);
+        if (gioKetThucCa <= gioHenL) gioKetThucCa = new TimeOnly(23, 59, 59);
+
+        var ca = new CaTruc
+        {
+            MaBacSi = bacSi.MaBacSi,
+            MaPhong = testPhong.MaPhong,
+            NgayTruc = ngayTrucL,
+            CaLamViec = "CaLW_" + Guid.NewGuid().ToString("N")[..6],
+            GioBatDauCa = gioHenL,
+            GioKetThucCa = gioKetThucCa,
+            ThoiLuongMoiKhungGio = 15
+        };
+        db.CaTrucs.Add(ca);
+        await db.SaveChangesAsync();
+
+        var gioKetThucKg = gioHenL.AddMinutes(15);
+        if (gioKetThucKg <= gioHenL) gioKetThucKg = new TimeOnly(23, 59, 59);
+
+        var kg = new KhungGio
+        {
+            MaCa = ca.MaCa,
+            GioBatDau = gioHenL,
+            GioKetThuc = gioKetThucKg,
+            LoaiKhungGio = "DatHen",
+            TrangThai = "DaDat"
+        };
+        db.KhungGios.Add(kg);
+        await db.SaveChangesAsync();
+
+        var phieuHen = new PhieuDatHen
+        {
+            MaDatHen = $"BK{today:yyMMdd}-{Random.Shared.Next(100, 999):D3}{Random.Shared.Next(10, 99)}",
+            KenhDatLich = "Online",
+            ThoiGianTaoPhieu = DateTime.Now.AddHours(-2),
+            TrangThaiHen = "DaXacNhan",
+            MaBenhNhan = bnL.MaBenhNhan,
+            MaNguoiTao = admin.MaTaiKhoan,
+            MaKhungGio = kg.MaKhungGio
+        };
+        db.PhieuDatHens.Add(phieuHen);
+        await db.SaveChangesAsync();
+
+        var (phieuL, errL) = await hangDoiService.CheckInDatTruocAsync(phieuHen.MaPhieuHen, testPhong.MaPhong);
+        Assert.Null(errL);
+        Assert.NotNull(phieuL);
+        Assert.Equal("DatTruocTre", phieuL.LoaiKhach);
+        Assert.Equal(2, phieuL.MucUuTien);
+
+        // Lần gọi 1: PHẢI gọi khách L (MucUuTien=2) trước dù khách W (MucUuTien=3) check-in sớm hơn
+        var call1 = await hangDoiService.GoiSoTiepTheoAsync(testPhong.MaPhong);
+        Assert.NotNull(call1);
+        Assert.Equal(phieuL.MaPhieu, call1.MaPhieu);
+        Assert.Equal("L", call1.Prefix);
+        Assert.Equal("DatTruocTre", call1.LoaiKhach);
+
+        // Lần gọi 2: Mới gọi đến khách W
+        var call2 = await hangDoiService.GoiSoTiepTheoAsync(testPhong.MaPhong);
+        Assert.NotNull(call2);
+        Assert.Equal(phieuW.MaPhieu, call2.MaPhieu);
+        Assert.Equal("W", call2.Prefix);
+        Assert.Equal("VangLai", call2.LoaiKhach);
+    }
+
+    [Fact]
+    public async Task KhoiPhucHangCho_HoanLaiSoLanVangHen()
+    {
+        using var db = TestDbFixture.CreateContext();
+        var hangDoiService = new HangDoiService(db);
+        var bacSi = await db.BacSis.FirstAsync();
+        var admin = await db.TaiKhoans.FirstAsync(t => t.TenTaiKhoan == "admin");
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var testPhong = new PhongKham
+        {
+            TenPhong = "Phòng Khôi Phục " + Guid.NewGuid().ToString("N")[..6],
+            MaChuyenKhoa = bacSi.MaChuyenKhoa,
+            TrangThai = "HoatDong"
+        };
+        db.PhongKhams.Add(testPhong);
+        await db.SaveChangesAsync();
+
+        var bn = new BenhNhan
+        {
+            TenBenhNhan = "Bệnh Nhân Khôi Phục",
+            SoDienThoai = "0917" + Random.Shared.Next(100000, 999999),
+            SoLanVangHen = 0
+        };
+        db.BenhNhans.Add(bn);
+        await db.SaveChangesAsync();
+
+        var thoiDiemHen = DateTime.Now.AddMinutes(-5);
+        var ngayTruc = DateOnly.FromDateTime(thoiDiemHen);
+        var gioHen = TimeOnly.FromDateTime(thoiDiemHen);
+        var gioKetThucCa = gioHen.AddHours(1);
+        if (gioKetThucCa <= gioHen) gioKetThucCa = new TimeOnly(23, 59, 59);
+
+        var ca = new CaTruc
+        {
+            MaBacSi = bacSi.MaBacSi,
+            MaPhong = testPhong.MaPhong,
+            NgayTruc = ngayTruc,
+            CaLamViec = "CaKP_" + Guid.NewGuid().ToString("N")[..6],
+            GioBatDauCa = gioHen,
+            GioKetThucCa = gioKetThucCa,
+            ThoiLuongMoiKhungGio = 15
+        };
+        db.CaTrucs.Add(ca);
+        await db.SaveChangesAsync();
+
+        var gioKetThucKg = gioHen.AddMinutes(15);
+        if (gioKetThucKg <= gioHen) gioKetThucKg = new TimeOnly(23, 59, 59);
+
+        var kg = new KhungGio
+        {
+            MaCa = ca.MaCa,
+            GioBatDau = gioHen,
+            GioKetThuc = gioKetThucKg,
+            LoaiKhungGio = "DatHen",
+            TrangThai = "DaDat"
+        };
+        db.KhungGios.Add(kg);
+        await db.SaveChangesAsync();
+
+        var phieuHen = new PhieuDatHen
+        {
+            MaDatHen = $"BK{today:yyMMdd}-{Random.Shared.Next(100, 999):D3}{Random.Shared.Next(10, 99)}",
+            KenhDatLich = "Online",
+            ThoiGianTaoPhieu = DateTime.Now.AddHours(-2),
+            TrangThaiHen = "DaXacNhan",
+            MaBenhNhan = bn.MaBenhNhan,
+            MaNguoiTao = admin.MaTaiKhoan,
+            MaKhungGio = kg.MaKhungGio
+        };
+        db.PhieuDatHens.Add(phieuHen);
+        await db.SaveChangesAsync();
+
+        // Check-in -> Gọi số -> Qua lượt
+        var (phieuSTT, errCi) = await hangDoiService.CheckInDatTruocAsync(phieuHen.MaPhieuHen, testPhong.MaPhong);
+        Assert.Null(errCi);
+        Assert.NotNull(phieuSTT);
+
+        var callRes = await hangDoiService.GoiSoTiepTheoAsync(testPhong.MaPhong);
+        Assert.NotNull(callRes);
+
+        var errQl = await hangDoiService.QuaLuotAsync(phieuSTT.MaPhieu);
+        Assert.Null(errQl);
+
+        var phieuSauQl = await db.PhieuDatHens.FindAsync(phieuHen.MaPhieuHen);
+        var bnSauQl = await db.BenhNhans.FindAsync(bn.MaBenhNhan);
+        Assert.Equal("VangHen", phieuSauQl!.TrangThaiHen);
+        Assert.Equal(1, bnSauQl!.SoLanVangHen);
+
+        // Khôi phục lượt -> hoàn lại DaCheckIn và giảm SoLanVangHen về 0
+        var errKp = await hangDoiService.KhoiPhucHangChoAsync(phieuSTT.MaPhieu);
+        Assert.Null(errKp);
+
+        var sttSauKp = await db.PhieuSoThuTus.FindAsync(phieuSTT.MaPhieu);
+        var phieuSauKp = await db.PhieuDatHens.FindAsync(phieuHen.MaPhieuHen);
+        var bnSauKp = await db.BenhNhans.FindAsync(bn.MaBenhNhan);
+
+        Assert.Equal("DangCho", sttSauKp!.TrangThaiPhieu);
+        Assert.Equal(3, sttSauKp.MucUuTien);
+        Assert.Equal(0, sttSauKp.SoLanGoi);
+        Assert.Equal("DaCheckIn", phieuSauKp!.TrangThaiHen);
+        Assert.Equal(0, bnSauKp!.SoLanVangHen);
     }
 }

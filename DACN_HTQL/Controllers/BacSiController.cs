@@ -94,21 +94,19 @@ public class BacSiController : Controller
             });
         }
 
-        // Hàng đợi thực tế (PhieuSoThuTu) của phòng bác sĩ hôm nay
+        // Hàng đợi thực tế (PhieuSoThuTu) của phòng bác sĩ hôm nay (4 nhóm: A cửa sổ 15p > L > W/Khôi phục > A sớm)
         var hangDoiPhong = new Dictionary<int, List<HangDoiPhieuVM>>();
         foreach (var maPhong in maPhongList)
         {
-            var ds = await _db.PhieuSoThuTus
+            var dsRaw = await _db.PhieuSoThuTus
                 .Include(p => p.BenhNhan)
                 .Where(p => p.MaPhong == maPhong
                          && p.NgayCapSo == today
                          && p.TrangThaiPhieu != "HoanTat"
                          && p.TrangThaiPhieu != "QuaLuot")
-                .OrderBy(p => p.MucUuTien)
-                .ThenBy(p => p.GioHen == null)
-                .ThenBy(p => p.GioHen)
-                .ThenBy(p => p.ThoiGianCheckIn)
                 .ToListAsync();
+
+            var ds = HangDoiService.SapXepHangDoi(dsRaw);
 
             hangDoiPhong[maPhong] = ds.Select(p => new HangDoiPhieuVM
             {
@@ -246,16 +244,15 @@ public class BacSiController : Controller
     public async Task<IActionResult> LayHangDoi(int maPhong)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var ds = await _db.PhieuSoThuTus
+        var dsRaw = await _db.PhieuSoThuTus
             .Include(p => p.BenhNhan)
             .Where(p => p.MaPhong == maPhong
                      && p.NgayCapSo == today
                      && p.TrangThaiPhieu != "HoanTat"
                      && p.TrangThaiPhieu != "QuaLuot")
-            .OrderBy(p => p.MucUuTien)
-            .ThenBy(p => p.GioHen == null)
-            .ThenBy(p => p.GioHen)
-            .ThenBy(p => p.ThoiGianCheckIn)
+            .ToListAsync();
+
+        var ds = HangDoiService.SapXepHangDoi(dsRaw)
             .Select(p => new
             {
                 p.MaPhieu,
@@ -267,7 +264,7 @@ public class BacSiController : Controller
                 p.MucUuTien,
                 p.LoaiKhach,
             })
-            .ToListAsync();
+            .ToList();
 
         return Json(ds);
     }
