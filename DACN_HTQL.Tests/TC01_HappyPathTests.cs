@@ -65,124 +65,133 @@ public class TC01_HappyPathTests
         var datLichService = new DatLichService(db);
         var hangDoiService = new HangDoiService(db);
 
-        var today = DateOnly.FromDateTime(DateTime.Today);
         var bacSi = await db.BacSis.FirstAsync();
         var admin = await db.TaiKhoans.FirstAsync(t => t.TenTaiKhoan == "admin");
 
-        // Tạo phòng khám riêng cho test để hàng đợi hoàn toàn độc lập với seed data
-        var phong = new PhongKham
-        {
-            TenPhong = "Phòng Test " + Guid.NewGuid().ToString("N")[..6],
-            MaChuyenKhoa = bacSi.MaChuyenKhoa,
-            TrangThai = "HoatDong"
-        };
-        db.PhongKhams.Add(phong);
-        await db.SaveChangesAsync();
-
-        // 1. Tạo bệnh nhân test độc lập
+        int? createdPhongId = null;
         var sdtTest = "0988" + Random.Shared.Next(100000, 999999);
-        var bn = await datLichService.LayHoacTaoBenhNhanAsync(sdtTest, "Bệnh Nhân HappyPath", 1995, "Nam", "happypath@test.com");
-        Assert.NotNull(bn);
-        Assert.Equal(0, bn.SoLanVangHen);
-        Assert.False(bn.CoCanhBao);
 
-        // 2. Tạo Ca trực mới vào ngày mai (đảm bảo cách hiện tại > 30 phút và không bị ảnh hưởng bởi giờ chạy test)
-        var ngayKham = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
-        var gioBatDau = new TimeOnly(8, 0);
-        var gioKetThuc = new TimeOnly(10, 0);
-        var ca = new CaTruc
+        try
         {
-            MaBacSi = bacSi.MaBacSi,
-            MaPhong = phong.MaPhong,
-            NgayTruc = ngayKham,
-            CaLamViec = "TestCa_" + Guid.NewGuid().ToString("N")[..6],
-            GioBatDauCa = gioBatDau,
-            GioKetThucCa = gioKetThuc,
-            ThoiLuongMoiKhungGio = 15
-        };
+            // Tạo phòng khám riêng tạm thời để hàng đợi độc lập với dữ liệu mẫu
+            var phong = new PhongKham
+            {
+                TenPhong = "Phòng Tạm " + Guid.NewGuid().ToString("N")[..6],
+                MaChuyenKhoa = bacSi.MaChuyenKhoa,
+                TrangThai = "HoatDong"
+            };
+            db.PhongKhams.Add(phong);
+            await db.SaveChangesAsync();
+            createdPhongId = phong.MaPhong;
 
-        db.CaTrucs.Add(ca);
-        await db.SaveChangesAsync();
+            // 1. Tạo bệnh nhân tạm
+            var bn = await datLichService.LayHoacTaoBenhNhanAsync(sdtTest, "Trần Hoàng Nam", 1995, "Nam", "hoangnam.tran@example.com");
+            Assert.NotNull(bn);
+            Assert.Equal(0, bn.SoLanVangHen);
+            Assert.False(bn.CoCanhBao);
 
-        var slots = caTrucService.SinhKhungGio(ca, tanSuatKhungDem: 3);
-        db.KhungGios.AddRange(slots);
-        await db.SaveChangesAsync();
+            // 2. Tạo Ca trực mới vào ngày mai (đảm bảo cách hiện tại > 30 phút)
+            var ngayKham = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+            var gioBatDau = new TimeOnly(8, 0);
+            var gioKetThuc = new TimeOnly(10, 0);
+            var ca = new CaTruc
+            {
+                MaBacSi = bacSi.MaBacSi,
+                MaPhong = phong.MaPhong,
+                NgayTruc = ngayKham,
+                CaLamViec = "CaKham_" + Guid.NewGuid().ToString("N")[..6],
+                GioBatDauCa = gioBatDau,
+                GioKetThucCa = gioKetThuc,
+                ThoiLuongMoiKhungGio = 15
+            };
 
-        var slotDatHen = slots.First(s => s.LoaiKhungGio == "DatHen");
+            db.CaTrucs.Add(ca);
+            await db.SaveChangesAsync();
 
-        // 3. Đặt lịch khám
-        var (okDatLich, loiMsg, phieu) = await datLichService.DatLichAsync(
-            slotDatHen.MaKhungGio,
-            slotDatHen.PhienBanDong,
-            bn.MaBenhNhan,
-            admin.MaTaiKhoan,
-            "Khám kiểm tra sức khỏe tổng quát định kỳ",
-            guiNhacLich: false
-        );
+            var slots = caTrucService.SinhKhungGio(ca, tanSuatKhungDem: 3);
+            db.KhungGios.AddRange(slots);
+            await db.SaveChangesAsync();
 
-        Assert.True(okDatLich, $"Đặt lịch thất bại: {loiMsg}");
-        Assert.NotNull(phieu);
-        Assert.StartsWith($"BK{ngayKham:yyMMdd}-", phieu.MaDatHen);
-        Assert.Equal("DaXacNhan", phieu.TrangThaiHen);
+            var slotDatHen = slots.First(s => s.LoaiKhungGio == "DatHen");
 
-        // Khung giờ đã chuyển sang DaDat
-        var kgReload = await db.KhungGios.FindAsync(slotDatHen.MaKhungGio);
-        Assert.NotNull(kgReload);
-        Assert.Equal("DaDat", kgReload.TrangThai);
+            // 3. Đặt lịch khám
+            var (okDatLich, loiMsg, phieu) = await datLichService.DatLichAsync(
+                slotDatHen.MaKhungGio,
+                slotDatHen.PhienBanDong,
+                bn.MaBenhNhan,
+                admin.MaTaiKhoan,
+                "Khám kiểm tra sức khỏe tổng quát định kỳ",
+                guiNhacLich: false
+            );
 
-        // 4. Check-in đúng giờ (< 15 phút trễ hoặc đến sớm)
-        var (phieuSTT, errCheckIn) = await hangDoiService.CheckInDatTruocAsync(phieu.MaPhieuHen, phong.MaPhong);
-        Assert.Null(errCheckIn);
-        Assert.NotNull(phieuSTT);
-        Assert.Equal("DatTruoc", phieuSTT.LoaiKhach);
-        Assert.Equal(1, phieuSTT.MucUuTien);
-        Assert.Equal("DangCho", phieuSTT.TrangThaiPhieu);
+            Assert.True(okDatLich, $"Đặt lịch thất bại: {loiMsg}");
+            Assert.NotNull(phieu);
+            Assert.StartsWith($"BK{ngayKham:yyMMdd}-", phieu.MaDatHen);
+            Assert.Equal("DaXacNhan", phieu.TrangThaiHen);
 
-        var maSoHienThi = HangDoiService.FormatSoThuTu(phieuSTT);
-        Assert.StartsWith("A-", maSoHienThi);
+            // Khung giờ đã chuyển sang DaDat
+            var kgReload = await db.KhungGios.FindAsync(slotDatHen.MaKhungGio);
+            Assert.NotNull(kgReload);
+            Assert.Equal("DaDat", kgReload.TrangThai);
 
-        // Phiếu hẹn điện tử đã chuyển sang DaCheckIn
-        var phieuReload = await db.PhieuDatHens.FindAsync(phieu.MaPhieuHen);
-        Assert.NotNull(phieuReload);
-        Assert.Equal("DaCheckIn", phieuReload.TrangThaiHen);
+            // 4. Check-in đúng giờ (< 15 phút trễ hoặc đến sớm)
+            var (phieuSTT, errCheckIn) = await hangDoiService.CheckInDatTruocAsync(phieu.MaPhieuHen, phong.MaPhong);
+            Assert.Null(errCheckIn);
+            Assert.NotNull(phieuSTT);
+            Assert.Equal("DatTruoc", phieuSTT.LoaiKhach);
+            Assert.Equal(1, phieuSTT.MucUuTien);
+            Assert.Equal("DangCho", phieuSTT.TrangThaiPhieu);
 
-        // 5. Điều chỉnh thời gian hẹn vào cửa sổ kích hoạt (GioHen <= Now + 15p) để gọi số
-        phieuSTT.GioHen = TimeOnly.FromDateTime(DateTime.Now.AddMinutes(5));
-        await db.SaveChangesAsync();
+            var maSoHienThi = HangDoiService.FormatSoThuTu(phieuSTT);
+            Assert.StartsWith("A-", maSoHienThi);
 
-        var goiSoResult = await hangDoiService.GoiSoTiepTheoAsync(phong.MaPhong);
-        Assert.NotNull(goiSoResult);
-        Assert.Equal(phieuSTT.MaPhieu, goiSoResult.MaPhieu);
-        Assert.Equal("DangGoi", goiSoResult.TrangThaiPhieu);
-        Assert.Equal(1, goiSoResult.SoLanGoi);
+            // Phiếu hẹn điện tử đã chuyển sang DaCheckIn
+            var phieuReload = await db.PhieuDatHens.FindAsync(phieu.MaPhieuHen);
+            Assert.NotNull(phieuReload);
+            Assert.Equal("DaCheckIn", phieuReload.TrangThaiHen);
 
-        // 6. Bác sĩ bắt đầu khám
-        var phieuDangGoi = await db.PhieuSoThuTus.Include(p => p.PhieuDatHen).FirstAsync(p => p.MaPhieu == phieuSTT.MaPhieu);
-        phieuDangGoi.TrangThaiPhieu = "DangKham";
-        phieuDangGoi.ThoiGianBatDauKham = DateTime.Now;
-        await db.SaveChangesAsync();
+            // 5. Điều chỉnh thời gian hẹn vào cửa sổ kích hoạt (GioHen <= Now + 15p) để gọi số
+            phieuSTT.GioHen = TimeOnly.FromDateTime(DateTime.Now.AddMinutes(5));
+            await db.SaveChangesAsync();
 
-        Assert.Equal("DangKham", phieuDangGoi.TrangThaiPhieu);
-        Assert.NotNull(phieuDangGoi.ThoiGianBatDauKham);
+            var goiSoResult = await hangDoiService.GoiSoTiepTheoAsync(phong.MaPhong);
+            Assert.NotNull(goiSoResult);
+            Assert.Equal(phieuSTT.MaPhieu, goiSoResult.MaPhieu);
+            Assert.Equal("DangGoi", goiSoResult.TrangThaiPhieu);
+            Assert.Equal(1, goiSoResult.SoLanGoi);
 
-        // 7. Hoàn tất khám
-        phieuDangGoi.TrangThaiPhieu = "HoanTat";
-        phieuDangGoi.ThoiGianHoanTat = DateTime.Now;
-        if (phieuDangGoi.PhieuDatHen != null)
-        {
-            phieuDangGoi.PhieuDatHen.TrangThaiHen = "DaKham";
+            // 6. Bác sĩ bắt đầu khám
+            var phieuDangGoi = await db.PhieuSoThuTus.Include(p => p.PhieuDatHen).FirstAsync(p => p.MaPhieu == phieuSTT.MaPhieu);
+            phieuDangGoi.TrangThaiPhieu = "DangKham";
+            phieuDangGoi.ThoiGianBatDauKham = DateTime.Now;
+            await db.SaveChangesAsync();
+
+            Assert.Equal("DangKham", phieuDangGoi.TrangThaiPhieu);
+            Assert.NotNull(phieuDangGoi.ThoiGianBatDauKham);
+
+            // 7. Hoàn tất khám
+            phieuDangGoi.TrangThaiPhieu = "HoanTat";
+            phieuDangGoi.ThoiGianHoanTat = DateTime.Now;
+            if (phieuDangGoi.PhieuDatHen != null)
+            {
+                phieuDangGoi.PhieuDatHen.TrangThaiHen = "DaKham";
+            }
+            await db.SaveChangesAsync();
+
+            // 8. Xác nhận kết quả cuối cùng
+            var phieuCuoiCung = await db.PhieuDatHens.FindAsync(phieu.MaPhieuHen);
+            Assert.NotNull(phieuCuoiCung);
+            Assert.Equal("DaKham", phieuCuoiCung.TrangThaiHen);
+
+            var sttCuoiCung = await db.PhieuSoThuTus.FindAsync(phieuSTT.MaPhieu);
+            Assert.NotNull(sttCuoiCung);
+            Assert.Equal("HoanTat", sttCuoiCung.TrangThaiPhieu);
+            Assert.NotNull(sttCuoiCung.ThoiGianHoanTat);
         }
-        await db.SaveChangesAsync();
-
-        // 8. Xác nhận kết quả cuối cùng
-        var phieuCuoiCung = await db.PhieuDatHens.FindAsync(phieu.MaPhieuHen);
-        Assert.NotNull(phieuCuoiCung);
-        Assert.Equal("DaKham", phieuCuoiCung.TrangThaiHen);
-
-        var sttCuoiCung = await db.PhieuSoThuTus.FindAsync(phieuSTT.MaPhieu);
-        Assert.NotNull(sttCuoiCung);
-        Assert.Equal("HoanTat", sttCuoiCung.TrangThaiPhieu);
-        Assert.NotNull(sttCuoiCung.ThoiGianHoanTat);
+        finally
+        {
+            await TestDbFixture.CleanupTestDataAsync(createdPhongId, soDienThoais: [sdtTest]);
+        }
     }
 
     [Fact]

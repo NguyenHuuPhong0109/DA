@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Globalization;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
 using DACN_HTQL.Models.Entities;
 
 namespace DACN_HTQL.Data;
@@ -148,20 +150,20 @@ public static class DbInitializer
         var ckRhm     = await db.ChuyenKhoas.FirstAsync(c => c.TenChuyenKhoa == "Răng Hàm Mặt");
 
         // ══════════════════════════════════════════════════════════════
-        // 4. SEED 10 PHÒNG KHÁM
+        // 4. SEED 10 PHÒNG KHÁM (Phòng 1 đến Phòng 10)
         // ══════════════════════════════════════════════════════════════
         var phongKhams = new (string Ten, string ViTri, int MaCk)[]
         {
-            ("Phòng 101", "Tầng 1 - Khu A", ckNoi.MaChuyenKhoa),
-            ("Phòng 102", "Tầng 1 - Khu A", ckTmh.MaChuyenKhoa),
-            ("Phòng 103", "Tầng 2 - Khu B", ckDa.MaChuyenKhoa),
-            ("Phòng 104", "Tầng 2 - Khu B", ckNhi.MaChuyenKhoa),
-            ("Phòng 105", "Tầng 2 - Khu B", ckTim.MaChuyenKhoa),
-            ("Phòng 106", "Tầng 2 - Khu B", ckKhop.MaChuyenKhoa),
-            ("Phòng 107", "Tầng 3 - Khu C", ckTieuHoa.MaChuyenKhoa),
-            ("Phòng 108", "Tầng 3 - Khu C", ckSan.MaChuyenKhoa),
-            ("Phòng 109", "Tầng 3 - Khu C", ckMat.MaChuyenKhoa),
-            ("Phòng 110", "Tầng 3 - Khu C", ckRhm.MaChuyenKhoa),
+            ("Phòng 1",  "Tầng 1 - Khu A", ckNoi.MaChuyenKhoa),
+            ("Phòng 2",  "Tầng 1 - Khu A", ckTmh.MaChuyenKhoa),
+            ("Phòng 3",  "Tầng 1 - Khu A", ckDa.MaChuyenKhoa),
+            ("Phòng 4",  "Tầng 2 - Khu B", ckNhi.MaChuyenKhoa),
+            ("Phòng 5",  "Tầng 2 - Khu B", ckTim.MaChuyenKhoa),
+            ("Phòng 6",  "Tầng 2 - Khu B", ckKhop.MaChuyenKhoa),
+            ("Phòng 7",  "Tầng 2 - Khu B", ckTieuHoa.MaChuyenKhoa),
+            ("Phòng 8",  "Tầng 3 - Khu C", ckSan.MaChuyenKhoa),
+            ("Phòng 9",  "Tầng 3 - Khu C", ckMat.MaChuyenKhoa),
+            ("Phòng 10", "Tầng 3 - Khu C", ckRhm.MaChuyenKhoa),
         };
 
         foreach (var pk in phongKhams)
@@ -176,32 +178,32 @@ public static class DbInitializer
         }
         await db.SaveChangesAsync();
 
-        var p101 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 101");
-        var p102 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 102");
-        var p103 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 103");
-        var p104 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 104");
-        var p105 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 105");
-        var p106 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 106");
-        var p107 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 107");
-        var p108 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 108");
-        var p109 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 109");
-        var p110 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 110");
+        var p1  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 1");
+        var p2  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 2");
+        var p3  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 3");
+        var p4  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 4");
+        var p5  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 5");
+        var p6  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 6");
+        var p7  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 7");
+        var p8  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 8");
+        var p9  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 9");
+        var p10 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 10");
 
         // ══════════════════════════════════════════════════════════════
         // 5. SEED 10 BÁC SĨ HOẠT ĐỘNG
         // ══════════════════════════════════════════════════════════════
         var bacSis = new (string HoTen, string HocVi, string Phone, int MaCk, int MaTk)[]
         {
-            ("Nguyễn Văn An",    "BS.CKI",  "0901234561", ckNoi.MaChuyenKhoa,     tkBs1.MaTaiKhoan),
-            ("Trần Thị Bình",    "ThS.BS",   "0901234562", ckTmh.MaChuyenKhoa,     tkBs2.MaTaiKhoan),
-            ("Lê Hoàng Cường",   "BS.CKI",  "0901234563", ckDa.MaChuyenKhoa,      tkBs3.MaTaiKhoan),
-            ("Phạm Minh Đức",    "ThS.BS",   "0901234564", ckNhi.MaChuyenKhoa,     tkBs4.MaTaiKhoan),
-            ("Võ Quốc Hưng",     "BS.CKII", "0901234565", ckTim.MaChuyenKhoa,     tkBs5.MaTaiKhoan),
-            ("Đặng Thùy Linh",   "ThS.BS",   "0901234566", ckKhop.MaChuyenKhoa,    tkBs6.MaTaiKhoan),
-            ("Hoàng Tuấn Kiệt",  "BS.CKI",  "0901234567", ckTieuHoa.MaChuyenKhoa, tkBs7.MaTaiKhoan),
-            ("Nguyễn Mai Phương","BS.CKII", "0901234568", ckSan.MaChuyenKhoa,     tkBs8.MaTaiKhoan),
-            ("Bùi Quang Huy",    "ThS.BS",   "0901234569", ckMat.MaChuyenKhoa,     tkBs9.MaTaiKhoan),
-            ("Đỗ Thanh Thảo",    "BS.CKI",  "0901234570", ckRhm.MaChuyenKhoa,     tkBs10.MaTaiKhoan),
+            ("Nguyễn Minh Khôi",  "BS.CKI",  "0901234561", ckNoi.MaChuyenKhoa,     tkBs1.MaTaiKhoan),
+            ("Trần Ngọc Hân",     "ThS.BS",   "0901234562", ckTmh.MaChuyenKhoa,     tkBs2.MaTaiKhoan),
+            ("Lê Hoàng Phúc",     "BS.CKI",  "0901234563", ckDa.MaChuyenKhoa,      tkBs3.MaTaiKhoan),
+            ("Phạm Thảo Vy",      "ThS.BS",   "0901234564", ckNhi.MaChuyenKhoa,     tkBs4.MaTaiKhoan),
+            ("Võ Quốc Bảo",       "BS.CKII", "0901234565", ckTim.MaChuyenKhoa,     tkBs5.MaTaiKhoan),
+            ("Đặng Thùy Trang",   "ThS.BS",   "0901234566", ckKhop.MaChuyenKhoa,    tkBs6.MaTaiKhoan),
+            ("Hoàng Trung Kiên",  "BS.CKI",  "0901234567", ckTieuHoa.MaChuyenKhoa, tkBs7.MaTaiKhoan),
+            ("Bùi Lan Phương",    "BS.CKII", "0901234568", ckSan.MaChuyenKhoa,     tkBs8.MaTaiKhoan),
+            ("Đoàn Quang Hải",    "ThS.BS",   "0901234569", ckMat.MaChuyenKhoa,     tkBs9.MaTaiKhoan),
+            ("Ngô Thanh Tâm",     "BS.CKI",  "0901234570", ckRhm.MaChuyenKhoa,     tkBs10.MaTaiKhoan),
         };
 
         foreach (var bs in bacSis)
@@ -218,16 +220,16 @@ public static class DbInitializer
         }
         await db.SaveChangesAsync();
 
-        var bsAn     = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs1.MaTaiKhoan);
-        var bsBinh   = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs2.MaTaiKhoan);
-        var bsCuong  = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs3.MaTaiKhoan);
-        var bsDuc    = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs4.MaTaiKhoan);
-        var bsHung   = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs5.MaTaiKhoan);
-        var bsLinh   = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs6.MaTaiKhoan);
-        var bsKiet   = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs7.MaTaiKhoan);
+        var bsKhoi   = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs1.MaTaiKhoan);
+        var bsHan    = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs2.MaTaiKhoan);
+        var bsPhuc   = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs3.MaTaiKhoan);
+        var bsVy     = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs4.MaTaiKhoan);
+        var bsBao    = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs5.MaTaiKhoan);
+        var bsTrang  = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs6.MaTaiKhoan);
+        var bsKien   = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs7.MaTaiKhoan);
         var bsPhuong = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs8.MaTaiKhoan);
-        var bsHuy    = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs9.MaTaiKhoan);
-        var bsThao   = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs10.MaTaiKhoan);
+        var bsHai    = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs9.MaTaiKhoan);
+        var bsTam    = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs10.MaTaiKhoan);
 
         // ══════════════════════════════════════════════════════════════
         // 6. SEED 75 BỆNH NHÂN (Gồm 10 bệnh nhân có SoLanVangHen >= 2)
@@ -235,50 +237,72 @@ public static class DbInitializer
         // ══════════════════════════════════════════════════════════════
         var dsBenhNhan = new List<BenhNhan>
         {
-            // 3 Bệnh nhân demo gắn tài khoản
-            new BenhNhan { TenBenhNhan = "Nguyễn Văn Nam",   SoDienThoai = "0912345671", NamSinh = 1990, GioiTinh = "Nam", Email = "nam.nguyen@gmail.com", SoLanVangHen = 0 },
-            new BenhNhan { TenBenhNhan = "Lê Thị Mai",       SoDienThoai = "0912345672", NamSinh = 1994, GioiTinh = "Nu",  Email = "mai.le@gmail.com",     SoLanVangHen = 1 },
-            new BenhNhan { TenBenhNhan = "Phạm Quốc Dũng",   SoDienThoai = "0912345673", NamSinh = 1985, GioiTinh = "Nam", Email = "dung.pham@gmail.com",   SoLanVangHen = 0 },
+            // 3 Bệnh nhân gắn tài khoản mẫu
+            new BenhNhan { TenBenhNhan = "Lê Tuấn Anh",        SoDienThoai = "0912345671", NamSinh = 1990, GioiTinh = "Nam", Email = "tuananh.le90@gmail.com",    SoLanVangHen = 0 },
+            new BenhNhan { TenBenhNhan = "Trần Minh Châu",     SoDienThoai = "0912345672", NamSinh = 1994, GioiTinh = "Nu",  Email = "minhchau.tran94@gmail.com", SoLanVangHen = 1 },
+            new BenhNhan { TenBenhNhan = "Phạm Đức Thịnh",     SoDienThoai = "0912345673", NamSinh = 1985, GioiTinh = "Nam", Email = "ducthinh.pham85@gmail.com", SoLanVangHen = 0 },
 
-            // 10 Bệnh nhân cảnh báo vắng hẹn >= 2 lần
-            new BenhNhan { TenBenhNhan = "Hoàng Văn Cảnh Báo",   SoDienThoai = "0988000101", NamSinh = 1988, GioiTinh = "Nam", Email = "canhbao.hoang@gmail.com",   SoLanVangHen = 3 },
-            new BenhNhan { TenBenhNhan = "Trần Thị Vắng",         SoDienThoai = "0988000102", NamSinh = 1995, GioiTinh = "Nu",  Email = "vang.tran@gmail.com",       SoLanVangHen = 2 },
-            new BenhNhan { TenBenhNhan = "Đặng Văn Hẹn",          SoDienThoai = "0988000103", NamSinh = 1982, GioiTinh = "Nam", Email = "hen.dang@gmail.com",        SoLanVangHen = 3 },
-            new BenhNhan { TenBenhNhan = "Vũ Thị Muộn",           SoDienThoai = "0988000104", NamSinh = 1991, GioiTinh = "Nu",  Email = "muon.vu@gmail.com",         SoLanVangHen = 2 },
-            new BenhNhan { TenBenhNhan = "Ngô Tấn Quên",          SoDienThoai = "0988000105", NamSinh = 1987, GioiTinh = "Nam", Email = "quen.ngo@gmail.com",        SoLanVangHen = 3 },
-            new BenhNhan { TenBenhNhan = "Bùi Bích Lỡ",           SoDienThoai = "0988000106", NamSinh = 1999, GioiTinh = "Nu",  Email = "lo.bui@gmail.com",          SoLanVangHen = 2 },
-            new BenhNhan { TenBenhNhan = "Dương Đình Trễ",        SoDienThoai = "0988000107", NamSinh = 1976, GioiTinh = "Nam", Email = "tre.duong@gmail.com",       SoLanVangHen = 3 },
-            new BenhNhan { TenBenhNhan = "Mai Thị Vắng Mặt",      SoDienThoai = "0988000108", NamSinh = 2002, GioiTinh = "Nu",  Email = "vangmat.mai@gmail.com",     SoLanVangHen = 2 },
-            new BenhNhan { TenBenhNhan = "Lâm Thanh Trục Trặc",   SoDienThoai = "0988000109", NamSinh = 1993, GioiTinh = "Nam", Email = "tructrac.lam@gmail.com",    SoLanVangHen = 2 },
-            new BenhNhan { TenBenhNhan = "Hồ Hoài Hủy Lịch",      SoDienThoai = "0988000110", NamSinh = 1984, GioiTinh = "Nu",  Email = "huy.ho@gmail.com",          SoLanVangHen = 3 },
+            // 10 Bệnh nhân có lịch sử vắng hẹn >= 2 lần
+            new BenhNhan { TenBenhNhan = "Nguyễn Thành Long",  SoDienThoai = "0988000101", NamSinh = 1988, GioiTinh = "Nam", Email = "thanhlong.nguyen88@gmail.com", SoLanVangHen = 3 },
+            new BenhNhan { TenBenhNhan = "Hoàng Thị Thu Hà",   SoDienThoai = "0988000102", NamSinh = 1995, GioiTinh = "Nu",  Email = "thuha.hoang95@gmail.com",      SoLanVangHen = 2 },
+            new BenhNhan { TenBenhNhan = "Vũ Quang Minh",      SoDienThoai = "0988000103", NamSinh = 1982, GioiTinh = "Nam", Email = "quangminh.vu82@gmail.com",     SoLanVangHen = 3 },
+            new BenhNhan { TenBenhNhan = "Đặng Ngọc Diệp",     SoDienThoai = "0988000104", NamSinh = 1991, GioiTinh = "Nu",  Email = "ngocdiep.dang91@gmail.com",    SoLanVangHen = 2 },
+            new BenhNhan { TenBenhNhan = "Bùi Tấn Phát",       SoDienThoai = "0988000105", NamSinh = 1987, GioiTinh = "Nam", Email = "tanphat.bui87@gmail.com",      SoLanVangHen = 3 },
+            new BenhNhan { TenBenhNhan = "Đỗ Bảo Trâm",        SoDienThoai = "0988000106", NamSinh = 1999, GioiTinh = "Nu",  Email = "baotram.do99@gmail.com",       SoLanVangHen = 2 },
+            new BenhNhan { TenBenhNhan = "Dương Đình Khoa",    SoDienThoai = "0988000107", NamSinh = 1976, GioiTinh = "Nam", Email = "dinhkhoa.duong76@gmail.com",   SoLanVangHen = 3 },
+            new BenhNhan { TenBenhNhan = "Mai Phương Thảo",    SoDienThoai = "0988000108", NamSinh = 2002, GioiTinh = "Nu",  Email = "phuongthao.mai02@gmail.com",   SoLanVangHen = 2 },
+            new BenhNhan { TenBenhNhan = "Lâm Gia Huy",        SoDienThoai = "0988000109", NamSinh = 1993, GioiTinh = "Nam", Email = "giahuy.lam93@gmail.com",       SoLanVangHen = 2 },
+            new BenhNhan { TenBenhNhan = "Hồ Thanh Nhàn",      SoDienThoai = "0988000110", NamSinh = 1984, GioiTinh = "Nu",  Email = "thanhnhan.ho84@gmail.com",     SoLanVangHen = 3 },
         };
 
-        // Thêm 62 bệnh nhân thường với dữ liệu phong phú
-        var hoDem = new[] { "Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý" };
-        var tenLotNam = new[] { "Văn", "Đức", "Minh", "Hữu", "Gia", "Quang", "Bảo", "Tuấn", "Thanh", "Công" };
-        var tenLotNu = new[] { "Thị", "Phương", "Thu", "Ngọc", "Thanh", "Kim", "Mỹ", "Bích", "Hồng", "Mai" };
-        var tenNam = new[] { "An", "Bình", "Cường", "Dũng", "Hải", "Hiếu", "Hoàng", "Hùng", "Huy", "Khánh", "Khoa", "Long", "Nam", "Nghĩa", "Phong", "Phúc", "Quân", "Sơn", "Thắng", "Thịnh", "Tiến", "Tùng", "Vinh" };
-        var tenNu = new[] { "Anh", "Chi", "Diệp", "Dung", "Giang", "Hà", "Hằng", "Hoa", "Hương", "Lan", "Linh", "Ly", "Mai", "Nga", "Ngân", "Nhung", "Oanh", "Phương", "Quỳnh", "Thảo", "Trang", "Uyên", "Vân", "Yến" };
+        // Sinh 62 bệnh nhân còn lại với tên đầy đủ tự nhiên, không trùng lặp và email cá nhân chuẩn
+        var usedNames = new HashSet<string>(dsBenhNhan.Select(b => b.TenBenhNhan), StringComparer.OrdinalIgnoreCase);
+        var usedEmails = new HashSet<string>(dsBenhNhan.Select(b => b.Email!), StringComparer.OrdinalIgnoreCase);
 
+        var hoDem = new[] { "Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô", "Dương", "Lý", "Trịnh", "Đoàn" };
+        var tenLotNam = new[] { "Văn", "Đức", "Minh", "Hữu", "Gia", "Quang", "Bảo", "Tuấn", "Công", "Quốc", "Anh", "Thành" };
+        var tenLotNu = new[] { "Thị", "Phương", "Thu", "Ngọc", "Thanh", "Kim", "Mỹ", "Bích", "Hồng", "Minh", "Khánh", "Hoài" };
+        var tenNam = new[] { "Bình", "Cường", "Dũng", "Hải", "Hiếu", "Hùng", "Huy", "Khánh", "Khoa", "Kiên", "Long", "Nam", "Nghĩa", "Phong", "Phúc", "Quân", "Sơn", "Thắng", "Thịnh", "Tiến", "Tùng", "Vinh", "Việt" };
+        var tenNu = new[] { "Anh", "Chi", "Diệp", "Dung", "Giang", "Hà", "Hằng", "Hoa", "Hương", "Lan", "Linh", "Ly", "Mai", "Nga", "Ngân", "Nhi", "Nhung", "Oanh", "Quyên", "Quỳnh", "Trang", "Uyên", "Vân", "Yến" };
+
+        int cursor = 0;
         for (int i = 1; i <= 62; i++)
         {
             bool isNam = (i % 2 == 1);
-            string ho = hoDem[(i * 3 + 1) % hoDem.Length];
-            string lot = isNam ? tenLotNam[(i * 2) % tenLotNam.Length] : tenLotNu[(i * 2) % tenLotNu.Length];
-            string t = isNam ? tenNam[(i * 5) % tenNam.Length] : tenNu[(i * 5) % tenNu.Length];
-            string hoTen = $"{ho} {lot} {t}";
+            var lots = isNam ? tenLotNam : tenLotNu;
+            var names = isNam ? tenNam : tenNu;
+
+            string ho, lot, t, hoTen;
+            do
+            {
+                cursor++;
+                ho  = hoDem[(cursor * 5 + i) % hoDem.Length];
+                lot = lots[(cursor * 3 + i / 2) % lots.Length];
+                t   = names[(cursor * 7 + i) % names.Length];
+                hoTen = $"{ho} {lot} {t}";
+            }
+            while (ho == t || lot == t || !usedNames.Add(hoTen));
+
             string phone = $"0977{i:D6}";
-            int namSinh = 1960 + (i * 7) % 64; // 1960 - 2023
-            string email = $"user{i:D3}@clinicmail.vn";
-            int vang = (i % 9 == 0) ? 1 : 0; // Một số người có 1 lần vắng hẹn nhẹ
+            int namSinh = 1965 + ((i * 7) % 55); // 1965 - 2019
+
+            string baseLocal = $"{BoDauTiengViet(lot)}{BoDauTiengViet(t)}.{BoDauTiengViet(ho)}".ToLowerInvariant();
+            string email = $"{baseLocal}{namSinh}@gmail.com";
+            int suffix = 1;
+            while (!usedEmails.Add(email))
+            {
+                email = $"{baseLocal}{namSinh}_{suffix++}@gmail.com";
+            }
+
+            int vang = (i % 9 == 0) ? 1 : 0; // Một số bệnh nhân từng trễ 1 lần nhẹ
 
             dsBenhNhan.Add(new BenhNhan
             {
-                TenBenhNhan = hoTen,
-                SoDienThoai = phone,
-                NamSinh     = namSinh,
-                GioiTinh    = isNam ? "Nam" : "Nu",
-                Email       = email,
+                TenBenhNhan  = hoTen,
+                SoDienThoai  = phone,
+                NamSinh      = namSinh,
+                GioiTinh     = isNam ? "Nam" : "Nu",
+                Email        = email,
                 SoLanVangHen = vang
             });
         }
@@ -291,16 +315,16 @@ public static class DbInitializer
 
         var doctorConfigs = new (BacSi Bs, PhongKham Pk)[]
         {
-            (bsAn,     p101),
-            (bsBinh,   p102),
-            (bsCuong,  p103),
-            (bsDuc,    p104),
-            (bsHung,   p105),
-            (bsLinh,   p106),
-            (bsKiet,   p107),
-            (bsPhuong, p108),
-            (bsHuy,    p109),
-            (bsThao,   p110),
+            (bsKhoi,   p1),
+            (bsHan,    p2),
+            (bsPhuc,   p3),
+            (bsVy,     p4),
+            (bsBao,    p5),
+            (bsTrang,  p6),
+            (bsKien,   p7),
+            (bsPhuong, p8),
+            (bsHai,    p9),
+            (bsTam,    p10),
         };
 
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -439,13 +463,13 @@ public static class DbInitializer
         await db.SaveChangesAsync();
 
         // ══════════════════════════════════════════════════════════════
-        // 8. SEED CA TRỰC 4 NGÀY (Today đến Today + 3)
-        // 4 Bác sĩ / 4 Phòng khám, MỖI NGÀY ĐỦ 3 CA (Sáng, Chiều, Tối)
+        // 8. SEED CA TRỰC 2 NGÀY (Today và Today + 1)
+        // 10 Bác sĩ / 10 Phòng khám, MỖI NGÀY ĐỦ 3 CA (Sáng, Chiều, Tối)
         // ══════════════════════════════════════════════════════════════
         var denseCaTrucs = new List<CaTruc>();
         var denseKhungGios = new List<KhungGio>();
 
-        for (int dayOffset = 0; dayOffset <= 3; dayOffset++)
+        for (int dayOffset = 0; dayOffset <= 1; dayOffset++)
         {
             var targetDate = today.AddDays(dayOffset);
 
@@ -519,23 +543,22 @@ public static class DbInitializer
         await db.SaveChangesAsync();
 
         // ══════════════════════════════════════════════════════════════
-        // 9. ĐỔ LỊCH HẸN CHO 3 NGÀY TIẾP THEO (Today + 1, Today + 2, Today + 3)
-        // Lấp đầy 75% - 85% khung DatHen, chừa 15% - 25% ConTrong
-        // Gán 4-6 lịch hẹn cho benhnhan01, benhnhan02, benhnhan03
+        // 9. ĐỔ LỊCH HẸN CHO NGÀY MAI (Today + 1)
+        // Lấp đầy ~20% khung DatHen (rải đều theo bước nhảy), chừa ~80% ConTrong
+        // Gán 1 lịch hẹn cho mỗi tài khoản demo (benhnhan01, benhnhan02, benhnhan03)
         // ══════════════════════════════════════════════════════════════
         var futurePhieuHenList = new List<PhieuDatHen>();
         var bookedPatientPerDay = new HashSet<(int MaBn, DateOnly Ngay)>();
 
-        // 9.1. Gán lịch hẹn đặc biệt cho tài khoản demo bệnh nhân
+        // 9.1. Gán lịch hẹn đặc biệt cho tài khoản demo bệnh nhân (mỗi tài khoản 1 phiếu vào Today + 1)
         var bn1 = bnMap["0912345671"];
         var bn2 = bnMap["0912345672"];
         var bn3 = bnMap["0912345673"];
 
-        var futureDates = new[] { today.AddDays(1), today.AddDays(2), today.AddDays(3) };
+        var futureDates = new[] { today.AddDays(1) };
 
-        // benhnhan01: Today + 1 (Phòng 101, Sáng 08:00); Today + 2 (Phòng 102, Chiều 14:00)
-        var slotBn1D1 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[0] && k.CaTruc.MaPhong == p101.MaPhong && k.CaTruc.CaLamViec == "Sang" && k.GioBatDau == new TimeOnly(8, 0));
-        var slotBn1D2 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[1] && k.CaTruc.MaPhong == p102.MaPhong && k.CaTruc.CaLamViec == "Chieu" && k.GioBatDau == new TimeOnly(14, 0));
+        // benhnhan01: Today + 1 (Phòng 1, Sáng 08:00)
+        var slotBn1D1 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[0] && k.CaTruc.MaPhong == p1.MaPhong && k.CaTruc.CaLamViec == "Sang" && k.GioBatDau == new TimeOnly(8, 0));
         bookingGlobalSeq++;
         futurePhieuHenList.Add(new PhieuDatHen
         {
@@ -552,25 +575,8 @@ public static class DbInitializer
         slotBn1D1.TrangThai = "DaDat";
         bookedPatientPerDay.Add((bn1.MaBenhNhan, futureDates[0]));
 
-        bookingGlobalSeq++;
-        futurePhieuHenList.Add(new PhieuDatHen
-        {
-            MaDatHen = $"BK{futureDates[1]:yyMMdd}-{bookingGlobalSeq:D4}",
-            KenhDatLich = "Online",
-            LyDoKhamSoBo = "Khám nội soi mũi họng",
-            ThoiGianTaoPhieu = now.AddHours(-3),
-            GuiNhacLich = true,
-            TrangThaiHen = "DaXacNhan",
-            MaBenhNhan = bn1.MaBenhNhan,
-            MaNguoiTao = tkBn1.MaTaiKhoan,
-            MaKhungGio = slotBn1D2.MaKhungGio
-        });
-        slotBn1D2.TrangThai = "DaDat";
-        bookedPatientPerDay.Add((bn1.MaBenhNhan, futureDates[1]));
-
-        // benhnhan02: Today + 1 (Phòng 103, Chiều 15:00); Today + 2 (Phòng 104, Sáng 09:00)
-        var slotBn2D1 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[0] && k.CaTruc.MaPhong == p103.MaPhong && k.CaTruc.CaLamViec == "Chieu" && k.GioBatDau == new TimeOnly(15, 0));
-        var slotBn2D2 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[1] && k.CaTruc.MaPhong == p104.MaPhong && k.CaTruc.CaLamViec == "Sang" && k.GioBatDau == new TimeOnly(9, 0));
+        // benhnhan02: Today + 1 (Phòng 3, Chiều 15:00)
+        var slotBn2D1 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[0] && k.CaTruc.MaPhong == p3.MaPhong && k.CaTruc.CaLamViec == "Chieu" && k.GioBatDau == new TimeOnly(15, 0));
         bookingGlobalSeq++;
         futurePhieuHenList.Add(new PhieuDatHen
         {
@@ -587,25 +593,8 @@ public static class DbInitializer
         slotBn2D1.TrangThai = "DaDat";
         bookedPatientPerDay.Add((bn2.MaBenhNhan, futureDates[0]));
 
-        bookingGlobalSeq++;
-        futurePhieuHenList.Add(new PhieuDatHen
-        {
-            MaDatHen = $"BK{futureDates[1]:yyMMdd}-{bookingGlobalSeq:D4}",
-            KenhDatLich = "Online",
-            LyDoKhamSoBo = "Tư vấn dinh dưỡng trẻ nhỏ",
-            ThoiGianTaoPhieu = now.AddHours(-2),
-            GuiNhacLich = true,
-            TrangThaiHen = "DaXacNhan",
-            MaBenhNhan = bn2.MaBenhNhan,
-            MaNguoiTao = tkBn2.MaTaiKhoan,
-            MaKhungGio = slotBn2D2.MaKhungGio
-        });
-        slotBn2D2.TrangThai = "DaDat";
-        bookedPatientPerDay.Add((bn2.MaBenhNhan, futureDates[1]));
-
-        // benhnhan03: Today + 1 (Phòng 101, Tối 18:20); Today + 3 (Phòng 102, Sáng 08:30)
-        var slotBn3D1 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[0] && k.CaTruc.MaPhong == p101.MaPhong && k.CaTruc.CaLamViec == "Toi" && k.GioBatDau == new TimeOnly(18, 20));
-        var slotBn3D3 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[2] && k.CaTruc.MaPhong == p102.MaPhong && k.CaTruc.CaLamViec == "Sang" && k.GioBatDau == new TimeOnly(8, 30));
+        // benhnhan03: Today + 1 (Phòng 1, Tối 18:20)
+        var slotBn3D1 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[0] && k.CaTruc.MaPhong == p1.MaPhong && k.CaTruc.CaLamViec == "Toi" && k.GioBatDau == new TimeOnly(18, 20));
         bookingGlobalSeq++;
         futurePhieuHenList.Add(new PhieuDatHen
         {
@@ -622,23 +611,7 @@ public static class DbInitializer
         slotBn3D1.TrangThai = "DaDat";
         bookedPatientPerDay.Add((bn3.MaBenhNhan, futureDates[0]));
 
-        bookingGlobalSeq++;
-        futurePhieuHenList.Add(new PhieuDatHen
-        {
-            MaDatHen = $"BK{futureDates[2]:yyMMdd}-{bookingGlobalSeq:D4}",
-            KenhDatLich = "Online",
-            LyDoKhamSoBo = "Ù tai kéo dài",
-            ThoiGianTaoPhieu = now.AddHours(-1),
-            GuiNhacLich = true,
-            TrangThaiHen = "DaXacNhan",
-            MaBenhNhan = bn3.MaBenhNhan,
-            MaNguoiTao = tkBn3.MaTaiKhoan,
-            MaKhungGio = slotBn3D3.MaKhungGio
-        });
-        slotBn3D3.TrangThai = "DaDat";
-        bookedPatientPerDay.Add((bn3.MaBenhNhan, futureDates[2]));
-
-        // 9.2. Đổ lịch hẹn dày đặc cho các slot còn lại của 3 ngày tới
+        // 9.2. Đổ lịch hẹn rải đều (~20% slot) cho các slot còn lại của Today + 1
         int futureBnIdx = 3;
         foreach (var futureDate in futureDates)
         {
@@ -646,9 +619,12 @@ public static class DbInitializer
                 .Where(k => k.CaTruc.NgayTruc == futureDate && k.LoaiKhungGio == "DatHen" && k.TrangThai == "ConTrong")
                 .ToList();
 
-            // Lấy 80% slot để đặt hẹn, chừa 20% ConTrong
-            int takeCount = (int)(daySlots.Count * 0.80);
-            var slotsToBook = daySlots.Take(takeCount).ToList();
+            // Rải đều theo bước nhảy 5 (~20% tổng số slot), chừa ~80% ConTrong ở cả 3 ca Sáng/Chiều/Tối
+            var slotsToBook = new List<KhungGio>();
+            for (int i = 0; i < daySlots.Count; i += 5)
+            {
+                slotsToBook.Add(daySlots[i]);
+            }
 
             foreach (var slot in slotsToBook)
             {
@@ -707,9 +683,9 @@ public static class DbInitializer
         await db.SaveChangesAsync();
 
         // ══════════════════════════════════════════════════════════════
-        // 10. ĐỔ LỊCH HẸN & HÀNG ĐỢI HÔM NAY (TODAY)
-        // Phủ đủ mọi trạng thái theo trục giờ hiện tại (now)
-        // Tại MỖI PHÒNG KHÁM đổ sẵn 12-14 phiếu số thứ tự đang hoạt động
+        // 10. ĐỔ LỊCH HẸN & HÀNG ĐỢI HÔM NAY (TODAY) — GỌN GÀNG, THOÁNG LỊCH
+        // Phòng 1-4 có đủ mọi trạng thái demo; Phòng 5-10 để thoáng (2-3 phiếu)
+        // Chừa tối thiểu 75% số khung giờ DatHen ở trạng thái ConTrong
         // ══════════════════════════════════════════════════════════════
         var todayPhieuHenList = new List<PhieuDatHen>();
         var todayPhieuSttList = new List<PhieuSoThuTu>();
@@ -717,6 +693,7 @@ public static class DbInitializer
         var warningPatients = allBn.Where(b => b.SoLanVangHen >= 2).ToList();
         int warnIdx = 0;
         int normalBnIdx = 10;
+        int roomIdx = 0;
 
         foreach (var cfg in doctorConfigs)
         {
@@ -725,7 +702,7 @@ public static class DbInitializer
                 .OrderBy(k => k.GioBatDau)
                 .ToList();
 
-            // 1. Phục vụ 1 bệnh nhân ĐANG KHÁM (DangKham - A-001)
+            // 1. 1 bệnh nhân ĐANG KHÁM (DangKham - A-001)
             var slotDangKham = roomSlots[0];
             slotDangKham.TrangThai = "DaDat";
             var bnDangKham = allBn[normalBnIdx++ % allBn.Count];
@@ -762,74 +739,62 @@ public static class DbInitializer
                 PhieuDatHen        = phDangKham
             });
 
-            // 2. 4 khách đặt trước đúng giờ ĐANG CHỜ (A-002, A-003, A-004, A-005)
-            // Trong đó A-002, A-003, A-004 có giờ hẹn sát/trong cửa sổ; A-005 có giờ hẹn xa (>30p) để kiểm tra không nhảy cóc
-            for (int a = 2; a <= 5; a++)
+            // 2. 1 khách đặt trước đúng giờ ĐANG CHỜ (A-002)
+            var slotA2 = roomSlots[1];
+            slotA2.TrangThai = "DaDat";
+            var bnA2 = allBn[normalBnIdx++ % allBn.Count];
+            bookingGlobalSeq++;
+            var phA2 = new PhieuDatHen
             {
-                var slotA = roomSlots[a - 1];
-                slotA.TrangThai = "DaDat";
-                var bnA = allBn[normalBnIdx++ % allBn.Count];
-                bookingGlobalSeq++;
-                var phA = new PhieuDatHen
-                {
-                    MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
-                    KenhDatLich      = "Online",
-                    LyDoKhamSoBo     = $"Khám chuyên khoa theo hẹn trước lượt A-{a:D3}",
-                    ThoiGianTaoPhieu = now.AddHours(-2),
-                    GuiNhacLich      = true,
-                    TrangThaiHen     = "DaCheckIn",
-                    MaBenhNhan       = bnA.MaBenhNhan,
-                    MaNguoiTao       = adminUser.MaTaiKhoan,
-                    MaKhungGio       = slotA.MaKhungGio
-                };
-                todayPhieuHenList.Add(phA);
-                bookedPatientPerDay.Add((bnA.MaBenhNhan, today));
+                MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
+                KenhDatLich      = "Online",
+                LyDoKhamSoBo     = "Khám chuyên khoa và kiểm tra chỉ số định kỳ",
+                ThoiGianTaoPhieu = now.AddHours(-2),
+                GuiNhacLich      = true,
+                TrangThaiHen     = "DaCheckIn",
+                MaBenhNhan       = bnA2.MaBenhNhan,
+                MaNguoiTao       = adminUser.MaTaiKhoan,
+                MaKhungGio       = slotA2.MaKhungGio
+            };
+            todayPhieuHenList.Add(phA2);
+            bookedPatientPerDay.Add((bnA2.MaBenhNhan, today));
 
-                // A-005 đặt giờ hẹn cách hiện tại 45 phút (đến sớm > 30 phút)
-                TimeOnly? gioHenA = (a == 5)
-                    ? TimeOnly.FromDateTime(now.AddMinutes(45))
-                    : slotA.GioBatDau;
-
-                todayPhieuSttList.Add(new PhieuSoThuTu
-                {
-                    SoThuTu         = a,
-                    NgayCapSo       = today,
-                    LoaiKhach       = "DatTruoc",
-                    MucUuTien       = 1,
-                    GioHen          = gioHenA,
-                    ThoiGianCheckIn = now.AddMinutes(-20 + a),
-                    SoLanGoi        = 0,
-                    TrangThaiPhieu  = "DangCho",
-                    MaPhong         = cfg.Pk.MaPhong,
-                    MaBenhNhan      = bnA.MaBenhNhan,
-                    PhieuDatHen     = phA
-                });
-            }
-
-            // 3. 4 khách vãng lai ĐANG CHỜ (W-001 đến W-004, MucUuTien = 3)
-            for (int w = 1; w <= 4; w++)
+            todayPhieuSttList.Add(new PhieuSoThuTu
             {
-                var bnW = allBn[normalBnIdx++ % allBn.Count];
-                todayPhieuSttList.Add(new PhieuSoThuTu
-                {
-                    SoThuTu         = w,
-                    NgayCapSo       = today,
-                    LoaiKhach       = "VangLai",
-                    MucUuTien       = 3,
-                    GioHen          = null,
-                    ThoiGianCheckIn = now.AddMinutes(-15 + w * 2),
-                    SoLanGoi        = 0,
-                    TrangThaiPhieu  = "DangCho",
-                    MaPhong         = cfg.Pk.MaPhong,
-                    MaBenhNhan      = bnW.MaBenhNhan,
-                    PhieuDatHen     = null
-                });
-            }
+                SoThuTu         = 2,
+                NgayCapSo       = today,
+                LoaiKhach       = "DatTruoc",
+                MucUuTien       = 1,
+                GioHen          = slotA2.GioBatDau,
+                ThoiGianCheckIn = now.AddMinutes(-18),
+                SoLanGoi        = 0,
+                TrangThaiPhieu  = "DangCho",
+                MaPhong         = cfg.Pk.MaPhong,
+                MaBenhNhan      = bnA2.MaBenhNhan,
+                PhieuDatHen     = phA2
+            });
 
-            // 4. 2 khách đặt trước đến trễ ĐANG CHỜ (L-001, L-002, MucUuTien = 2)
-            for (int l = 1; l <= 2; l++)
+            // 3. 1 khách vãng lai ĐANG CHỜ (W-001, MucUuTien = 3 - không chiếm KhungGio)
+            var bnW1 = allBn[normalBnIdx++ % allBn.Count];
+            todayPhieuSttList.Add(new PhieuSoThuTu
             {
-                var slotL = roomSlots[5 + l];
+                SoThuTu         = 1,
+                NgayCapSo       = today,
+                LoaiKhach       = "VangLai",
+                MucUuTien       = 3,
+                GioHen          = null,
+                ThoiGianCheckIn = now.AddMinutes(-12),
+                SoLanGoi        = 0,
+                TrangThaiPhieu  = "DangCho",
+                MaPhong         = cfg.Pk.MaPhong,
+                MaBenhNhan      = bnW1.MaBenhNhan,
+                PhieuDatHen     = null
+            });
+
+            if (roomIdx < 4)
+            {
+                // 4. 1 khách đặt trước đến trễ 16-30p ĐANG CHỜ (L-001, MucUuTien = 2)
+                var slotL = roomSlots[2];
                 slotL.TrangThai = "DaDat";
                 var bnL = allBn[normalBnIdx++ % allBn.Count];
                 bookingGlobalSeq++;
@@ -837,7 +802,7 @@ public static class DbInitializer
                 {
                     MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
                     KenhDatLich      = "Online",
-                    LyDoKhamSoBo     = $"Khách đến trễ lượt L-{l:D3}",
+                    LyDoKhamSoBo     = "Khám đau họng, ho kéo dài và tư vấn đơn thuốc",
                     ThoiGianTaoPhieu = now.AddHours(-3),
                     GuiNhacLich      = true,
                     TrangThaiHen     = "DaCheckIn",
@@ -850,99 +815,76 @@ public static class DbInitializer
 
                 todayPhieuSttList.Add(new PhieuSoThuTu
                 {
-                    SoThuTu         = l,
+                    SoThuTu         = 1,
                     NgayCapSo       = today,
                     LoaiKhach       = "DatTruocTre",
                     MucUuTien       = 2,
-                    GioHen          = TimeOnly.FromDateTime(now.AddMinutes(-25 + l * 3)),
-                    ThoiGianCheckIn = now.AddMinutes(-6 + l),
+                    GioHen          = TimeOnly.FromDateTime(now.AddMinutes(-22)),
+                    ThoiGianCheckIn = now.AddMinutes(-5),
                     SoLanGoi        = 0,
                     TrangThaiPhieu  = "DangCho",
                     MaPhong         = cfg.Pk.MaPhong,
                     MaBenhNhan      = bnL.MaBenhNhan,
                     PhieuDatHen     = phL
                 });
-            }
 
-            // 5. 2 bệnh nhân ĐÃ BỊ QUA LƯỢT (A-006, W-005 - SoLanGoi = 3, QuaLuot)
-            // Dùng để test chức năng Lễ tân bấm Khôi phục lượt khám
-            var slotQ = roomSlots[8];
-            slotQ.TrangThai = "DaDat";
-            var bnQ1 = allBn[normalBnIdx++ % allBn.Count];
-            bookingGlobalSeq++;
-            var phQ1 = new PhieuDatHen
-            {
-                MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
-                KenhDatLich      = "Online",
-                LyDoKhamSoBo     = "Bệnh nhân vắng mặt khi gọi số, bị chuyển qua lượt",
-                ThoiGianTaoPhieu = now.AddHours(-4),
-                GuiNhacLich      = true,
-                TrangThaiHen     = "DaCheckIn",
-                MaBenhNhan       = bnQ1.MaBenhNhan,
-                MaNguoiTao       = adminUser.MaTaiKhoan,
-                MaKhungGio       = slotQ.MaKhungGio
-            };
-            todayPhieuHenList.Add(phQ1);
-            bookedPatientPerDay.Add((bnQ1.MaBenhNhan, today));
+                // 5. 1 bệnh nhân ĐÃ BỊ QUA LƯỢT (A-003, SoLanGoi = 3, QuaLuot) để demo Khôi phục hàng chờ
+                var slotQ = roomSlots[3];
+                slotQ.TrangThai = "DaDat";
+                var bnQ1 = allBn[normalBnIdx++ % allBn.Count];
+                bookingGlobalSeq++;
+                var phQ1 = new PhieuDatHen
+                {
+                    MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
+                    KenhDatLich      = "Online",
+                    LyDoKhamSoBo     = "Khám tư vấn kết quả xét nghiệm máu",
+                    ThoiGianTaoPhieu = now.AddHours(-4),
+                    GuiNhacLich      = true,
+                    TrangThaiHen     = "DaCheckIn",
+                    MaBenhNhan       = bnQ1.MaBenhNhan,
+                    MaNguoiTao       = adminUser.MaTaiKhoan,
+                    MaKhungGio       = slotQ.MaKhungGio
+                };
+                todayPhieuHenList.Add(phQ1);
+                bookedPatientPerDay.Add((bnQ1.MaBenhNhan, today));
 
-            todayPhieuSttList.Add(new PhieuSoThuTu
-            {
-                SoThuTu         = 6, // A-006
-                NgayCapSo       = today,
-                LoaiKhach       = "DatTruoc",
-                MucUuTien       = 1,
-                GioHen          = slotQ.GioBatDau,
-                ThoiGianCheckIn = now.AddMinutes(-45),
-                ThoiGianGoiSo   = now.AddMinutes(-18),
-                SoLanGoi        = 3,
-                TrangThaiPhieu  = "QuaLuot",
-                MaPhong         = cfg.Pk.MaPhong,
-                MaBenhNhan      = bnQ1.MaBenhNhan,
-                PhieuDatHen     = phQ1
-            });
+                todayPhieuSttList.Add(new PhieuSoThuTu
+                {
+                    SoThuTu         = 3,
+                    NgayCapSo       = today,
+                    LoaiKhach       = "DatTruoc",
+                    MucUuTien       = 1,
+                    GioHen          = slotQ.GioBatDau,
+                    ThoiGianCheckIn = now.AddMinutes(-45),
+                    ThoiGianGoiSo   = now.AddMinutes(-18),
+                    SoLanGoi        = 3,
+                    TrangThaiPhieu  = "QuaLuot",
+                    MaPhong         = cfg.Pk.MaPhong,
+                    MaBenhNhan      = bnQ1.MaBenhNhan,
+                    PhieuDatHen     = phQ1
+                });
 
-            var bnQ2 = allBn[normalBnIdx++ % allBn.Count];
-            todayPhieuSttList.Add(new PhieuSoThuTu
-            {
-                SoThuTu         = 5, // W-005
-                NgayCapSo       = today,
-                LoaiKhach       = "VangLai",
-                MucUuTien       = 3,
-                GioHen          = null,
-                ThoiGianCheckIn = now.AddMinutes(-40),
-                ThoiGianGoiSo   = now.AddMinutes(-16),
-                SoLanGoi        = 3,
-                TrangThaiPhieu  = "QuaLuot",
-                MaPhong         = cfg.Pk.MaPhong,
-                MaBenhNhan      = bnQ2.MaBenhNhan,
-                PhieuDatHen     = null
-            });
+                // 6. 1 phiếu DaXacNhan quá 30 phút chưa check-in để demo nút Quét quá hạn ngay
+                var slotOverdue = roomSlots[4];
+                slotOverdue.TrangThai = "DaDat";
+                var bnOverdue = allBn[normalBnIdx++ % allBn.Count];
+                bookingGlobalSeq++;
+                todayPhieuHenList.Add(new PhieuDatHen
+                {
+                    MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
+                    KenhDatLich      = "Online",
+                    LyDoKhamSoBo     = "Khám tổng quát và kiểm tra đường huyết",
+                    ThoiGianTaoPhieu = now.AddHours(-4),
+                    GuiNhacLich      = true,
+                    TrangThaiHen     = "DaXacNhan",
+                    MaBenhNhan       = bnOverdue.MaBenhNhan,
+                    MaNguoiTao       = adminUser.MaTaiKhoan,
+                    MaKhungGio       = slotOverdue.MaKhungGio
+                });
+                bookedPatientPerDay.Add((bnOverdue.MaBenhNhan, today));
 
-            // 6. Cố ý 1 phiếu DaXacNhan TRỄ > 30 PHÚT CHƯA CHECK-IN trên mỗi phòng (tổng 4 phiếu)
-            // Dùng để test nút "Quét quá hạn ngay" và VangHenBackgroundService
-            var slotOverdue = roomSlots[9];
-            slotOverdue.TrangThai = "DaDat";
-            var bnOverdue = allBn[normalBnIdx++ % allBn.Count];
-            bookingGlobalSeq++;
-            todayPhieuHenList.Add(new PhieuDatHen
-            {
-                MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
-                KenhDatLich      = "Online",
-                LyDoKhamSoBo     = "Phiếu hẹn quá 30 phút chưa check-in để test quét vắng hẹn",
-                ThoiGianTaoPhieu = now.AddHours(-4),
-                GuiNhacLich      = true,
-                TrangThaiHen     = "DaXacNhan", // Chưa check-in!
-                MaBenhNhan       = bnOverdue.MaBenhNhan,
-                MaNguoiTao       = adminUser.MaTaiKhoan,
-                MaKhungGio       = slotOverdue.MaKhungGio
-            });
-            bookedPatientPerDay.Add((bnOverdue.MaBenhNhan, today));
-
-            // 7. Cố ý 2 phiếu ChoXacNhan cho bệnh nhân CẢNH BÁO ĐỎ (SoLanVangHen >= 2) hôm nay
-            // Dùng để test hiển thị badge cảnh báo đỏ và nút Duyệt của Lễ tân
-            for (int w = 0; w < 2; w++)
-            {
-                var slotWarn = roomSlots[10 + w];
+                // 7. 1 phiếu ChoXacNhan của bệnh nhân có cờ cảnh báo (SoLanVangHen >= 2) để demo duyệt hẹn
+                var slotWarn = roomSlots[5];
                 slotWarn.TrangThai = "DaDat";
                 var bnWarn = warningPatients[warnIdx++ % warningPatients.Count];
                 bookingGlobalSeq++;
@@ -950,21 +892,18 @@ public static class DbInitializer
                 {
                     MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
                     KenhDatLich      = "Online",
-                    LyDoKhamSoBo     = $"Bệnh nhân có cờ cảnh báo đặt hẹn (SoLanVangHen={bnWarn.SoLanVangHen})",
+                    LyDoKhamSoBo     = "Tái khám chuyên khoa theo lịch hẹn",
                     ThoiGianTaoPhieu = now.AddHours(-1),
                     GuiNhacLich      = true,
-                    TrangThaiHen     = "ChoXacNhan", // Cần Lễ tân duyệt!
+                    TrangThaiHen     = "ChoXacNhan",
                     MaBenhNhan       = bnWarn.MaBenhNhan,
                     MaNguoiTao       = adminUser.MaTaiKhoan,
                     MaKhungGio       = slotWarn.MaKhungGio
                 });
                 bookedPatientPerDay.Add((bnWarn.MaBenhNhan, today));
-            }
 
-            // 8. Đổ thêm các phiếu DaKham đã hoàn tất trong ca sáng/chiều hôm nay
-            for (int d = 12; d < Math.Min(18, roomSlots.Count); d++)
-            {
-                var slotPast = roomSlots[d];
+                // 8. 1 phiếu DaKham / HoanTat đã khám xong
+                var slotPast = roomSlots[6];
                 slotPast.TrangThai = "DaDat";
                 var bnPast = allBn[normalBnIdx++ % allBn.Count];
                 bookingGlobalSeq++;
@@ -985,7 +924,7 @@ public static class DbInitializer
 
                 todayPhieuSttList.Add(new PhieuSoThuTu
                 {
-                    SoThuTu            = 10 + d,
+                    SoThuTu            = 10,
                     NgayCapSo          = today,
                     LoaiKhach          = "DatTruoc",
                     MucUuTien          = 1,
@@ -1000,13 +939,15 @@ public static class DbInitializer
                     MaBenhNhan         = bnPast.MaBenhNhan,
                     PhieuDatHen        = phPast
                 });
+
+                // 9. Để lại 1 slot TamKhoa ở Phòng 1-2 để demo mở khóa
+                if (roomIdx < 2 && roomSlots.Count > 7)
+                {
+                    roomSlots[7].TrangThai = "TamKhoa";
+                }
             }
 
-            // 9. Để lại 1-2 slot TamKhoa để test mở khóa
-            if (roomSlots.Count > 19)
-            {
-                roomSlots[18].TrangThai = "TamKhoa";
-            }
+            roomIdx++;
         }
 
         db.PhieuDatHens.AddRange(todayPhieuHenList);
@@ -1048,5 +989,20 @@ public static class DbInitializer
             DBCC CHECKIDENT ('VaiTro', RESEED, 0);
         ";
         await db.Database.ExecuteSqlRawAsync(sql);
+    }
+
+    private static string BoDauTiengViet(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return "";
+        var normalized = input.Replace('đ', 'd').Replace('Đ', 'D').Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(normalized.Length);
+        foreach (var ch in normalized)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark && !char.IsWhiteSpace(ch))
+            {
+                sb.Append(ch);
+            }
+        }
+        return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 }

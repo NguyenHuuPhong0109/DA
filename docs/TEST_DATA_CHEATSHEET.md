@@ -18,10 +18,10 @@ dotnet run --project DACN_HTQL -- --reseed
 | **`PhongKham`** | **10** | Phòng 101 $\rightarrow$ Phòng 110 (Tầng 1 Khu A, Tầng 2 Khu B, Tầng 3 Khu C) |
 | **`BacSi`** | **10** | 10 Bác sĩ chuyên khoa hoạt động: BS An, ThS Bình, BS Cường, ThS Đức, BS Hưng, ThS Linh, BS Kiệt, BS Phương, ThS Huy, BS Thảo |
 | **`BenhNhan`** | **75** | 3 BN gắn tài khoản + 10 BN cảnh báo vắng hẹn (`CoCanhBao = 1`) + 62 BN đa dạng |
-| **`CaTruc`** | **76** | 28 ca lịch sử (14 ngày trước) + **48 ca dày đặc** (4 ngày: `Today` đến `Today + 3`, mỗi ngày đủ 3 ca Sáng/Chiều/Tối) |
-| **`KhungGio`** | **1.056** | 808 slot `DatHen`, 248 slot `KhungDem` (tỷ lệ chuẩn 3 Đặt hẹn : 1 Khung đệm) |
-| **`PhieuDatHen`** | **489** | Phủ dày 75%–85% các ca; đầy đủ các trạng thái `DaKham`, `VangHen`, `DaHuy`, `ChoXacNhan`, `DaXacNhan`, `DaCheckIn` |
-| **`PhieuSoThuTu`** | **215** | Đầy đủ hàng đợi thực tế đang hoạt động hôm nay và lịch sử hoàn tất để tính KPI |
+| **`CaTruc`** | **88** | 28 ca lịch sử (14 ngày trước) + **60 ca hoạt động** (2 ngày: `Today` và `Today + 1`, 10 phòng $\times$ 3 ca Sáng/Chiều/Tối) |
+| **`KhungGio`** | **~1.208** | Đầy đủ slot `DatHen` và `KhungDem` (tỷ lệ chuẩn 3 Đặt hẹn : 1 Khung đệm); `Today` trống ~85.5%, `Today + 1` trống ~80.7% |
+| **`PhieuDatHen`** | **~240+** | Phủ gọn ~15%–20% các ca của `Today` và `Today + 1`; đầy đủ các trạng thái `DaKham`, `VangHen`, `DaHuy`, `ChoXacNhan`, `DaXacNhan`, `DaCheckIn` |
+| **`PhieuSoThuTu`** | **~140+** | Phòng 1–4 đủ mọi trạng thái demo, Phòng 5–10 thoáng (2–3 phiếu/phòng) và lịch sử hoàn tất để tính KPI |
 
 ---
 
@@ -42,17 +42,15 @@ dotnet run --project DACN_HTQL -- --reseed
 
 ---
 
-## 2. PHÂN BỔ DỮ LIỆU CHI TIẾT 4 NGÀY DÀY ĐẶC (`Today` $\rightarrow$ `Today + 3`)
+## 2. PHÂN BỔ DỮ LIỆU CHI TIẾT 2 NGÀY HOẠT ĐỘNG (`Today` & `Today + 1`)
 
-| Ngày trực | Độ lệch ngày | Số ca trực (Sáng/Chiều/Tối) | Tổng số Khung giờ | Slot Đặt hẹn | Slot Khung đệm | Tổng Phiếu hẹn | Đã xác nhận (`DaXacNhan`) | Chờ xác nhận (`ChoXacNhan` - Cờ đỏ) | Đã Check-in | Đã Khám | Đã Hủy |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Hôm nay (`Today`)** | `+0` | 12 ca (4 phòng $\times$ 3 ca) | 152 | 116 | 36 | **68** | 4 | 8 | 32 | 24 | 0 |
-| **Ngày mai (`Today + 1`)** | `+1` | 12 ca (4 phòng $\times$ 3 ca) | 152 | 116 | 36 | **75** | 59 | 10 | 0 | 0 | 6 |
-| **Ngày kia (`Today + 2`)** | `+2` | 12 ca (4 phòng $\times$ 3 ca) | 152 | 116 | 36 | **75** | 59 | 10 | 0 | 0 | 6 |
-| **Ngày kìa (`Today + 3`)** | `+3` | 12 ca (4 phòng $\times$ 3 ca) | 152 | 116 | 36 | **75** | 58 | 10 | 0 | 0 | 7 |
+| Ngày trực | Độ lệch ngày | Số ca trực (Sáng/Chiều/Tối) | Tổng số Khung giờ | Slot Đặt hẹn | Slot Khung đệm | Slot `ConTrong` | Tỷ lệ còn trống |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Hôm nay (`Today`)** | `+0` | 30 ca (10 phòng $\times$ 3 ca) | 380 | 290 | 90 | **248** | **85.5%** |
+| **Ngày mai (`Today + 1`)** | `+1` | 30 ca (10 phòng $\times$ 3 ca) | 380 | 290 | 90 | **234** | **80.7%** |
 
 > [!NOTE]
-> Trong 3 ngày tới (`Today + 1`, `Today + 2`, `Today + 3`), mỗi ngày có khoảng **20%–25% khung giờ `DatHen` ở trạng thái `ConTrong`** phân bố đều ở các ca Sáng, Chiều, Tối để người kiểm thử có thể tự thực hiện đặt thêm lịch mới.
+> Trong cả 2 ngày (`Today` và `Today + 1`), hơn **80% khung giờ `DatHen` ở trạng thái `ConTrong`** phân bố đều ở các ca Sáng, Chiều, Tối để người kiểm thử có thể tự thực hiện đặt thêm lịch mới thoải mái. `Phòng 1`–`Phòng 4` có đầy đủ mọi trạng thái demo (`DangKham`, `DangCho` nhóm A/L/W, `QuaLuot`, quá hạn >30p, `ChoXacNhan` cảnh báo, `HoanTat`, `TamKhoa`), trong khi `Phòng 5`–`Phòng 10` được giữ thoáng (2–3 phiếu/phòng).
 
 ---
 

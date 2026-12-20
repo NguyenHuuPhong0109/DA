@@ -308,42 +308,42 @@ BEGIN
     -- D. Phòng khám
     SET IDENTITY_INSERT [PhongKham] ON;
     INSERT INTO [PhongKham] ([MaPhong], [TenPhong], [ViTri], [MaChuyenKhoa], [TrangThai]) VALUES
-    (1, N'Phòng 101', N'Tầng 1 - Khu A', 1, N'HoatDong'),
-    (2, N'Phòng 102', N'Tầng 1 - Khu A', 2, N'HoatDong'),
-    (3, N'Phòng 103', N'Tầng 2 - Khu B', 3, N'HoatDong'),
-    (4, N'Phòng 104', N'Tầng 2 - Khu B', 4, N'HoatDong'),
-    (5, N'Phòng 105', N'Tầng 2 - Khu B', 5, N'HoatDong'),
-    (6, N'Phòng 106', N'Tầng 2 - Khu B', 6, N'HoatDong'),
-    (7, N'Phòng 107', N'Tầng 3 - Khu C', 7, N'HoatDong'),
-    (8, N'Phòng 108', N'Tầng 3 - Khu C', 8, N'HoatDong'),
-    (9, N'Phòng 109', N'Tầng 3 - Khu C', 9, N'HoatDong'),
-    (10, N'Phòng 110', N'Tầng 3 - Khu C', 10, N'HoatDong');
+    (1, N'Phòng 1',  N'Tầng 1 - Khu A', 1, N'HoatDong'),
+    (2, N'Phòng 2',  N'Tầng 1 - Khu A', 2, N'HoatDong'),
+    (3, N'Phòng 3',  N'Tầng 1 - Khu A', 3, N'HoatDong'),
+    (4, N'Phòng 4',  N'Tầng 2 - Khu B', 4, N'HoatDong'),
+    (5, N'Phòng 5',  N'Tầng 2 - Khu B', 5, N'HoatDong'),
+    (6, N'Phòng 6',  N'Tầng 2 - Khu B', 6, N'HoatDong'),
+    (7, N'Phòng 7',  N'Tầng 2 - Khu B', 7, N'HoatDong'),
+    (8, N'Phòng 8',  N'Tầng 3 - Khu C', 8, N'HoatDong'),
+    (9, N'Phòng 9',  N'Tầng 3 - Khu C', 9, N'HoatDong'),
+    (10, N'Phòng 10', N'Tầng 3 - Khu C', 10, N'HoatDong');
     SET IDENTITY_INSERT [PhongKham] OFF;
 
     -- E. Bác sĩ
     SET IDENTITY_INSERT [BacSi] ON;
     INSERT INTO [BacSi] ([MaBacSi], [HoTenBacSi], [HocVi], [SoDienThoai], [MaChuyenKhoa], [MaTaiKhoan], [TrangThai]) VALUES
-    (1, N'Nguyễn Văn An',    N'BS.CKI',  N'0901234561', 1, 3, N'HoatDong'),
-    (2, N'Trần Thị Bình',    N'ThS.BS',   N'0901234562', 2, 4, N'HoatDong'),
-    (3, N'Lê Hoàng Cường',   N'BS.CKI',  N'0901234563', 3, 5, N'HoatDong'),
-    (4, N'Phạm Minh Đức',    N'ThS.BS',   N'0901234564', 4, 6, N'HoatDong'),
-    (5, N'Võ Quốc Hưng',     N'BS.CKII', N'0901234565', 5, 7, N'HoatDong'),
-    (6, N'Đặng Thùy Linh',   N'ThS.BS',   N'0901234566', 6, 8, N'HoatDong'),
-    (7, N'Hoàng Tuấn Kiệt',  N'BS.CKI',  N'0901234567', 7, 9, N'HoatDong'),
-    (8, N'Nguyễn Mai Phương',N'BS.CKII', N'0901234568', 8, 10, N'HoatDong'),
-    (9, N'Bùi Quang Huy',    N'ThS.BS',   N'0901234569', 9, 11, N'HoatDong'),
-    (10, N'Đỗ Thanh Thảo',   N'BS.CKI',  N'0901234570', 10, 12, N'HoatDong');
+    (1, N'Nguyễn Minh Khôi',  N'BS.CKI',  N'0901234561', 1, 3, N'HoatDong'),
+    (2, N'Trần Ngọc Hân',     N'ThS.BS',   N'0901234562', 2, 4, N'HoatDong'),
+    (3, N'Lê Hoàng Phúc',     N'BS.CKI',  N'0901234563', 3, 5, N'HoatDong'),
+    (4, N'Phạm Thảo Vy',      N'ThS.BS',   N'0901234564', 4, 6, N'HoatDong'),
+    (5, N'Võ Quốc Bảo',       N'BS.CKII', N'0901234565', 5, 7, N'HoatDong'),
+    (6, N'Đặng Thùy Trang',   N'ThS.BS',   N'0901234566', 6, 8, N'HoatDong'),
+    (7, N'Hoàng Trung Kiên',  N'BS.CKI',  N'0901234567', 7, 9, N'HoatDong'),
+    (8, N'Bùi Lan Phương',    N'BS.CKII', N'0901234568', 8, 10, N'HoatDong'),
+    (9, N'Đoàn Quang Hải',    N'ThS.BS',   N'0901234569', 9, 11, N'HoatDong'),
+    (10, N'Ngô Thanh Tâm',    N'BS.CKI',  N'0901234570', 10, 12, N'HoatDong');
     SET IDENTITY_INSERT [BacSi] OFF;
 
-    -- F. Bệnh nhân mẫu (Gồm 3 tài khoản demo và các ca cảnh báo)
+    -- F. Bệnh nhân
     SET IDENTITY_INSERT [BenhNhan] ON;
     INSERT INTO [BenhNhan] ([MaBenhNhan], [TenBenhNhan], [SoDienThoai], [NamSinh], [GioiTinh], [Email], [SoLanVangHen]) VALUES
-    (1, N'Nguyễn Thị Demo 1',  N'0901000001', 1990, N'Nữ',  N'benhnhan01@gmail.com', 0),
-    (2, N'Trần Văn Demo 2',    N'0901000002', 1985, N'Nam', N'benhnhan02@gmail.com', 0),
-    (3, N'Lê Minh Demo 3',     N'0901000003', 1995, N'Nam', N'benhnhan03@gmail.com', 1),
-    (4, N'Hoàng Cảnh Báo 1',   N'0902000001', 1988, N'Nam', N'canhbao1@gmail.com',   2),
-    (5, N'Vũ Cảnh Báo 2',      N'0902000002', 1992, N'Nữ',  N'canhbao2@gmail.com',   3),
-    (6, N'Đỗ Cảnh Báo 3',      N'0902000003', 1980, N'Nam', N'canhbao3@gmail.com',   2);
+    (1, N'Lê Tuấn Anh',        N'0912345671', 1990, N'Nam', N'tuananh.le90@gmail.com',    0),
+    (2, N'Trần Minh Châu',     N'0912345672', 1994, N'Nu',  N'minhchau.tran94@gmail.com', 1),
+    (3, N'Phạm Đức Thịnh',     N'0912345673', 1985, N'Nam', N'ducthinh.pham85@gmail.com', 0),
+    (4, N'Nguyễn Thành Long',  N'0988000101', 1988, N'Nam', N'thanhlong.nguyen88@gmail.com', 3),
+    (5, N'Hoàng Thị Thu Hà',   N'0988000102', 1995, N'Nu',  N'thuha.hoang95@gmail.com',   2),
+    (6, N'Vũ Quang Minh',      N'0988000103', 1982, N'Nam', N'quangminh.vu82@gmail.com',  3);
     SET IDENTITY_INSERT [BenhNhan] OFF;
 END;
 GO

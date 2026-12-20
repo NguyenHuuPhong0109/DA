@@ -272,7 +272,7 @@ const BluetoothSpeaker = (() => {
         await _chuong();
         await new Promise(r => setTimeout(r, 600));
 
-        const mauCau = 'Xin mời bệnh nhân số A không không một, Nguyễn Văn An, vào Phòng 101';
+        const mauCau = 'Xin mời bệnh nhân số A không không một, Lê Tuấn Anh, vào Phòng 1';
         const okOnline = await _docOnlineTts(mauCau);
         if (!okOnline) {
             await _docWebSpeech(mauCau);
