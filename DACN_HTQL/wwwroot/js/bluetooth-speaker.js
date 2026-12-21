@@ -106,25 +106,19 @@ const BluetoothSpeaker = (() => {
         });
     }
 
-    // ── Chuẩn hóa số thứ tự sang tiếng Việt chữ (tránh đọc dấu gạch ngang) ────
+    // ── Chuẩn hóa số thứ tự thành số nguyên tự nhiên (ví dụ: "002" / 2 -> "2") ──
     function _chuanHoaSoThuTu(soThuTu) {
-        if (!soThuTu) return '';
-        const chuSoMap = {
-            '0': 'không', '1': 'một', '2': 'hai', '3': 'ba', '4': 'bốn',
-            '5': 'năm', '6': 'sáu', '7': 'bảy', '8': 'tám', '9': 'chín'
-        };
+        if (soThuTu === null || soThuTu === undefined) return '';
+        const digits = String(soThuTu).replace(/\D/g, '');
+        if (!digits) return String(soThuTu).trim();
+        return String(parseInt(digits, 10));
+    }
 
-        const tokens = [];
-        for (let i = 0; i < soThuTu.length; i++) {
-            const ch = soThuTu[i];
-            if (ch === '-' || ch === ' ') continue;
-            if (chuSoMap[ch]) {
-                tokens.push(chuSoMap[ch]);
-            } else {
-                tokens.push(ch);
-            }
-        }
-        return tokens.join(' ');
+    // ── Chuẩn hóa tên khoa tự nhiên (tránh lặp chữ "khoa") ────────────────────
+    function _chuanHoaTenKhoa(tenChuyenKhoa) {
+        const raw = (tenChuyenKhoa || '').trim();
+        if (!raw) return '';
+        return /\bkhoa\b/i.test(raw) ? raw : `khoa ${raw}`;
     }
 
     // ── Hiển thị thông báo nhỏ trên thanh công cụ loa ────────────────────────
@@ -234,7 +228,7 @@ const BluetoothSpeaker = (() => {
     }
 
     // ── Hàm phát câu hoàn chỉnh (Chuông -> TTS Hybrid) ───────────────────────
-    async function phat({ soThuTu, tenBenhNhan, tenPhong }) {
+    async function phat({ soThuTu, tenBenhNhan, tenPhong, tenChuyenKhoa }) {
         if (!_tuDongDoc) return;
 
         // Dừng bất kỳ âm thanh nào đang phát
@@ -253,7 +247,10 @@ const BluetoothSpeaker = (() => {
 
         // 3. Chuẩn hóa câu đọc
         const soDoc = _chuanHoaSoThuTu(soThuTu);
-        const vanBan = `Xin mời bệnh nhân số ${soDoc}, ${tenBenhNhan}, vào ${tenPhong}`;
+        const khoaText = _chuanHoaTenKhoa(tenChuyenKhoa);
+        const vanBan = khoaText
+            ? `Xin mời bệnh nhân mã số ${soDoc}, ${tenBenhNhan}, vào ${tenPhong}, ${khoaText}`
+            : `Xin mời bệnh nhân mã số ${soDoc}, ${tenBenhNhan}, vào ${tenPhong}`;
 
         // 4. Phát Tầng 1 -> Tự động chuyển Tầng 2 nếu thất bại
         const okOnline = await _docOnlineTts(vanBan);
@@ -272,7 +269,7 @@ const BluetoothSpeaker = (() => {
         await _chuong();
         await new Promise(r => setTimeout(r, 600));
 
-        const mauCau = 'Xin mời bệnh nhân số A không không một, Lê Tuấn Anh, vào Phòng 1';
+        const mauCau = 'Xin mời bệnh nhân mã số 1, Nguyễn Minh Anh, vào Phòng 1, khoa Nội tổng quát';
         const okOnline = await _docOnlineTts(mauCau);
         if (!okOnline) {
             await _docWebSpeech(mauCau);

@@ -33,7 +33,14 @@
 
             <div class="e-ticket__code font-mono" id="maDatHen">@Model.MaDatHen</div>
 
-            <div class="e-ticket__qr" id="qrcode" aria-label="Mã QR phiếu hẹn"></div>
+            <div class="e-ticket__qr">
+                <img src="@Model.QrCodeBase64"
+                     alt="Mã QR phiếu hẹn @Model.MaDatHen"
+                     width="160"
+                     height="160"
+                     class="e-ticket__qr-img" />
+                <p class="e-ticket__qr-caption">Quét mã QR tại quầy lễ tân để check-in hoặc xem nhanh phiếu hẹn</p>
+            </div>
 
             <div class="e-ticket__divider"></div>
 
@@ -80,7 +87,7 @@
             <div class="e-ticket__divider"></div>
             <div class="e-ticket__footer">
                 Đặt lúc @Model.ThoiGianTao.ToString("HH:mm dd/MM/yyyy")
-                &nbsp;·&nbsp; Vui lòng đến trước 15 phút để check-in
+                &nbsp;·&nbsp; Vui lòng đến quầy lễ tân trước 15 phút để làm thủ tục
             </div>
         </div>
 
@@ -94,13 +101,21 @@
                 </div>
             }
 
-            <div class="alert alert--info" style="font-size:var(--text-xs);line-height:1.5;margin-bottom:var(--space-md)">
-                <strong>Quy định tiếp nhận:</strong> Trễ &le; 15 phút được xếp lượt đúng giờ (A-xxx, ưu tiên 1); trễ 16–30 phút chuyển sang lượt trễ (L-xxx, ưu tiên 2, xếp trước vãng lai W-xxx); quá 30 phút chưa check-in sẽ tự động tính vắng hẹn.
+            <div class="alert alert--info alert--stacked reception-rules" style="margin-bottom:var(--space-md)">
+                <strong class="reception-rules__title">Quy định tiếp nhận tại quầy lễ tân</strong>
+                <p class="reception-rules__intro">
+                    Vui lòng đến <strong>quầy lễ tân</strong> trước giờ hẹn <strong>15 phút</strong> và xuất trình mã đặt hẹn (hoặc mã QR) để nhận số thứ tự vào phòng khám:
+                </p>
+                <ul class="reception-rules__list">
+                    <li><strong>Đúng giờ hoặc trễ &le; 15 phút:</strong> Được xếp ưu tiên khám theo lượt hẹn trước.</li>
+                    <li><strong>Trễ 16 – 30 phút:</strong> Chuyển sang lượt trễ hẹn, vẫn được ưu tiên khám trước <strong>khách đến trực tiếp</strong>.</li>
+                    <li><strong>Trễ quá 30 phút:</strong> Phiếu hẹn tự động tính vắng hẹn; nếu vẫn muốn khám, vui lòng đăng ký lại tại quầy lễ tân như <strong>khách đến trực tiếp</strong>.</li>
+                </ul>
             </div>
 
             <div class="btn-list btn-list-column">
-                <button type="button" class="btn btn-primary" onclick="inPhieu()">In phiếu hẹn</button>
-                <a asp-action="TraCuu" asp-route-q="@Model.MaDatHen"
+                <button type="button" id="btn-save-ticket" class="btn btn-primary" onclick="luuAnhPhieu()">Lưu ảnh phiếu hẹn</button>
+                <a asp-action="TraCuu"
                    class="btn btn-outline-secondary">Tra cứu trạng thái</a>
                 <a asp-action="Index" class="btn btn-outline-secondary">Đặt lịch khác</a>
             </div>
@@ -110,23 +125,59 @@
 </div>
 
 @section Scripts {
-<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script src="~/lib/html2canvas/html2canvas.min.js" asp-append-version="true"></script>
 <script>
-// Sinh QR code từ MaDatHen
-QRCode.toCanvas(
-    document.getElementById('qrcode'),
-    '@Model.MaDatHen',
-    { width: 160, margin: 1, color: { dark: '#182433', light: '#FFFFFF' } },
-    function(err) { if(err) console.warn('QR error', err); }
-);
-
-function inPhieu() {
+async function luuAnhPhieu() {
+    const btn = document.getElementById('btn-save-ticket');
     const el = document.getElementById('phieuHen');
-    const original = document.body.innerHTML;
-    document.body.innerHTML = el.outerHTML;
-    window.print();
-    document.body.innerHTML = original;
-    window.location.reload();
+    if (!btn || !el || typeof html2canvas === 'undefined') return;
+
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Đang tạo ảnh...';
+
+    try {
+        const canvas = await html2canvas(el, {
+            scale: Math.max(2, window.devicePixelRatio || 2),
+            backgroundColor: '#ffffff',
+            useCORS: true,
+            logging: false
+        });
+
+        const fileName = 'PhieuHen_@(Model.MaDatHen).png';
+        const triggerDownload = (href, revokeAfter) => {
+            const a = document.createElement('a');
+            a.href = href;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (revokeAfter) {
+                setTimeout(() => URL.revokeObjectURL(href), 1500);
+            }
+        };
+
+        if (canvas.toBlob) {
+            await new Promise((resolve) => {
+                canvas.toBlob((blob) => {
+                    if (blob) {
+                        triggerDownload(URL.createObjectURL(blob), true);
+                    } else {
+                        triggerDownload(canvas.toDataURL('image/png'), false);
+                    }
+                    resolve();
+                }, 'image/png');
+            });
+        } else {
+            triggerDownload(canvas.toDataURL('image/png'), false);
+        }
+    } catch (err) {
+        console.error('Lỗi xuất ảnh phiếu hẹn:', err);
+        alert('Không thể tạo ảnh phiếu hẹn. Vui lòng thử lại.');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+    }
 }
 </script>
 }

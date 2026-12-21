@@ -38,8 +38,14 @@
             </div>
         </form>
 
-        @* Khung check-in nhanh theo MaDatHen / SoDienThoai + Nút quét quá hạn *@
+        @* Khung check-in nhanh theo MaDatHen / SoDienThoai + Quét QR + Quét quá hạn *@
         <div class="btn-list">
+            <button type="button"
+                    class="btn btn-sm btn-primary btn-qr-scan-mobile"
+                    onclick="moModalQuetQr()">
+                Quét QR Check-in
+            </button>
+
             <div class="checkin-nhanh-bar">
                 <input type="text" id="inp-checkin-nhanh" class="form-control form-control--sm font-mono"
                        placeholder="Nhập mã BKxxxxxx hoặc SĐT..." autocomplete="off"
@@ -145,8 +151,8 @@ else
                         <tbody>
                             @foreach (var h in Model.HangDoi)
                             {
-                                var prefix = DACN_HTQL.Services.HangDoiService.LoaiKhachToPrefix(h.LoaiKhach);
-                                var soHien = $"{prefix}-{h.SoThuTu:D3}";
+                                var colorCls = h.MucUuTien == 1 ? "color-hen" : h.MucUuTien == 2 ? "color-late" : "color-walkin";
+                                var soHien = $"Mã số {h.SoThuTu}";
                                 var badgeCls = h.TrangThaiPhieu switch {
                                     "DangCho"  => "badge--dang-cho",
                                     "DangGoi"  => "badge--dang-goi",
@@ -163,18 +169,16 @@ else
                                     "HoanTat"  => "Hoàn tất",
                                     _ => h.TrangThaiPhieu
                                 };
-                                var loaiLabel = h.LoaiKhach switch {
-                                    "DatTruoc"    => "Đặt trước",
-                                    "DatTruocTre" => "Đặt trước (trễ)",
-                                    "VangLai"     => "Vãng lai",
-                                    "ThongThuong" => "Đặt trước",
-                                    _ => h.LoaiKhach
+                                var loaiLabel = h.MucUuTien switch {
+                                    1 => "Đặt hẹn",
+                                    2 => "Trễ hẹn",
+                                    _ => "Khách trực tiếp"
                                 };
                                 var coCanhBao = h.BenhNhan?.CoCanhBao == true;
 
                                 <tr class="@(coCanhBao ? "row--canh-bao" : "")">
                                     <td>
-                                        <span class="font-mono queue-num--sm @(prefix == "W" ? "color-walkin" : prefix == "L" ? "color-late" : "color-hen")">
+                                        <span class="font-mono queue-num--sm @colorCls">
                                             @soHien
                                         </span>
                                     </td>
@@ -401,11 +405,230 @@ else
             }, 400);
         }
 
-        // Đóng popup khi click ngoài
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.checkin-nhanh-bar')) {
-                document.getElementById('kq-checkin-nhanh').style.display = 'none';
+        // Tự động điền SĐT khách đến trực tiếp nếu được chuyển từ QR quá hạn 30 phút
+        (function () {
+            const p = new URLSearchParams(window.location.search);
+            const sdt = p.get('walkinSdt');
+            const inp = document.getElementById('sdt-vanglai');
+            if (sdt && inp) {
+                inp.value = sdt;
+                traTimBenhNhan(sdt);
+                inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                inp.focus();
             }
-        });
+        })();
     </script>
 }
+
+@* ── Modal Quét QR Check-in bằng camera (hoạt động cả khi chưa chọn phòng) ── *@
+<div id="qr-checkin-modal" class="qr-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="qr-modal__backdrop" onclick="dongModalQuetQr()"></div>
+    <div class="qr-modal__dialog">
+        <div class="qr-modal__head">
+            <h3 id="qr-modal-title" class="qr-modal__title">Quét QR Check-in</h3>
+            <button type="button" class="qr-modal__close" onclick="dongModalQuetQr()" aria-label="Đóng">&times;</button>
+        </div>
+        <div class="qr-modal__body">
+            @Html.AntiForgeryToken()
+            <div id="qr-camera-section">
+                <p class="text-xs text-muted" style="margin-bottom:8px">
+                    Hướng camera vào mã QR trên phiếu hẹn của bệnh nhân.
+                </p>
+                <div id="qr-reader" class="qr-reader-box"></div>
+                <div id="qr-camera-error" class="alert alert--error" style="display:none;margin-top:10px"></div>
+            </div>
+
+            <div id="qr-loading" style="display:none;text-align:center;padding:16px" class="text-muted text-sm">
+                Đang tra cứu thông tin phiếu hẹn...
+            </div>
+
+            <div id="qr-result-section" style="display:none"></div>
+        </div>
+    </div>
+</div>
+
+<script src="~/lib/html5-qrcode/html5-qrcode.min.js" asp-append-version="true"></script>
+<script>
+let _html5Qr = null;
+let _qrScanning = false;
+
+async function moModalQuetQr() {
+    const modal = document.getElementById('qr-checkin-modal');
+    const camSec = document.getElementById('qr-camera-section');
+    const errEl = document.getElementById('qr-camera-error');
+    const resSec = document.getElementById('qr-result-section');
+    const loading = document.getElementById('qr-loading');
+
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+    resSec.style.display = 'none';
+    resSec.innerHTML = '';
+    loading.style.display = 'none';
+    camSec.style.display = '';
+    modal.style.display = 'flex';
+
+    await batCameraQr();
+}
+
+async function dungCameraQr() {
+    if (_html5Qr && _qrScanning) {
+        try { await _html5Qr.stop(); } catch (_) { }
+        try { await _html5Qr.clear(); } catch (_) { }
+    }
+    _qrScanning = false;
+}
+
+async function dongModalQuetQr() {
+    await dungCameraQr();
+    document.getElementById('qr-checkin-modal').style.display = 'none';
+}
+
+async function batCameraQr() {
+    const errEl = document.getElementById('qr-camera-error');
+    if (typeof Html5Qrcode === 'undefined') {
+        errEl.textContent = 'Không tải được thư viện quét QR cục bộ.';
+        errEl.style.display = '';
+        return;
+    }
+
+    await dungCameraQr();
+    _html5Qr = new Html5Qrcode('qr-reader');
+
+    try {
+        _qrScanning = true;
+        await _html5Qr.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 230, height: 230 } },
+            async (decodedText) => {
+                await xuLyKetQuaQuetQr(decodedText);
+            },
+            () => { /* bỏ qua khung hình chưa có mã */ }
+        );
+    } catch (err) {
+        _qrScanning = false;
+        const msg = (err && err.message) ? err.message : String(err || '');
+        if (/Permission|NotAllowed|denied/i.test(msg)) {
+            errEl.textContent = 'Trình duyệt chưa được cấp quyền Camera. Vui lòng bật quyền Camera trong cài đặt trình duyệt rồi thử lại.';
+        } else if (/NotFound|Requested device not found/i.test(msg)) {
+            errEl.textContent = 'Không tìm thấy camera trên thiết bị này.';
+        } else {
+            errEl.textContent = 'Không mở được camera (yêu cầu HTTPS hoặc localhost). Chi tiết: ' + msg;
+        }
+        errEl.style.display = '';
+    }
+}
+
+function trichXuatMaDatHen(text) {
+    if (!text) return '';
+    const trimmed = String(text).trim();
+    const match = trimmed.match(/BK\d{6}-\d{3}/i);
+    if (match) return match[0].toUpperCase();
+    try {
+        const u = new URL(trimmed);
+        const q = u.searchParams.get('maDatHen');
+        if (q) return q.trim().toUpperCase();
+    } catch (_) { }
+    return trimmed;
+}
+
+function escHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function xuLyKetQuaQuetQr(decodedText) {
+    await dungCameraQr();
+    document.getElementById('qr-camera-section').style.display = 'none';
+    const loading = document.getElementById('qr-loading');
+    const resSec = document.getElementById('qr-result-section');
+    loading.style.display = '';
+
+    const maDatHen = trichXuatMaDatHen(decodedText);
+
+    try {
+        const res = await fetch(`/LeTan/TraCuuPhieuQr?maDatHen=${encodeURIComponent(maDatHen)}`, { cache: 'no-store' });
+        const d = await res.json();
+        loading.style.display = 'none';
+
+        if (!d || !d.found) {
+            resSec.innerHTML = `
+                <div class="alert alert--error" style="margin-bottom:12px">${escHtml(d?.message || 'Không tìm thấy phiếu hẹn.')}</div>
+                <button type="button" class="btn btn-outline-secondary" style="width:100%" onclick="moModalQuetQr()">Quét lại mã khác</button>
+            `;
+            resSec.style.display = '';
+            return;
+        }
+
+        const token = document.querySelector('#qr-checkin-modal input[name="__RequestVerificationToken"]')?.value
+            || document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+        const mapTrangThai = {
+            'ChoXacNhan': 'Chờ xác nhận',
+            'DaXacNhan': 'Đã xác nhận',
+            'DaCheckIn': 'Đã check-in',
+            'DaKham': 'Đã khám',
+            'DaHuy': 'Đã hủy',
+            'VangHen': 'Vắng hẹn'
+        };
+        const tenTT = mapTrangThai[d.trangThaiHen] || d.trangThaiHen;
+
+        const canhBaoHtml = d.coCanhBao
+            ? `<div class="alert alert--warning" style="margin-bottom:10px;font-size:var(--text-xs)">Cảnh báo: Bệnh nhân đã vắng hẹn <strong>${d.soLanVangHen} lần</strong>.</div>`
+            : '';
+
+        const nhomHtml = d.canCheckIn
+            ? `<div class="alert alert--success" style="margin-top:10px;font-size:var(--text-xs)">${escHtml(d.moTaNhom)}</div>`
+            : `<div class="alert alert--error" style="margin-top:10px;font-size:var(--text-xs)">${escHtml(d.lyDoKhongCheckIn)}</div>`;
+
+        let actionHtml = '';
+        if (d.canCheckIn) {
+            actionHtml = `
+                <form method="post" action="/LeTan/CheckIn" style="margin-top:12px">
+                    <input type="hidden" name="__RequestVerificationToken" value="${escHtml(token)}" />
+                    <input type="hidden" name="maPhieuHen" value="${d.maPhieuHen}" />
+                    <input type="hidden" name="maPhong" value="${d.maPhong}" />
+                    <button type="submit" class="btn btn-primary" style="width:100%;min-height:46px;font-size:1rem;font-weight:700">
+                        Xác nhận Check-in
+                    </button>
+                </form>`;
+        } else if (d.isQuaHan30Phut) {
+            actionHtml = `
+                <a href="/LeTan?maPhong=${d.maPhong}&walkinSdt=${encodeURIComponent(d.soDienThoai || '')}"
+                   class="btn btn-warning" style="width:100%;min-height:44px;margin-top:12px;justify-content:center;font-weight:600">
+                    Chuyển tiếp nhận khách đến trực tiếp
+                </a>`;
+        }
+
+        resSec.innerHTML = `
+            ${canhBaoHtml}
+            <div class="qr-scan-card">
+                <div class="qr-scan-card__row"><span class="qr-scan-card__key">Mã đặt hẹn</span><span class="qr-scan-card__val font-mono" style="color:var(--color-primary)">${escHtml(d.maDatHen)}</span></div>
+                <div class="qr-scan-card__row"><span class="qr-scan-card__key">Bệnh nhân</span><span class="qr-scan-card__val">${escHtml(d.tenBenhNhan)}</span></div>
+                <div class="qr-scan-card__row"><span class="qr-scan-card__key">Số điện thoại</span><span class="qr-scan-card__val font-mono">${escHtml(d.soDienThoai)}</span></div>
+                <div class="qr-scan-card__row"><span class="qr-scan-card__key">Bác sĩ</span><span class="qr-scan-card__val">${escHtml(d.tenBacSi)}</span></div>
+                <div class="qr-scan-card__row"><span class="qr-scan-card__key">Phòng khám</span><span class="qr-scan-card__val">${escHtml(d.tenPhong)}</span></div>
+                <div class="qr-scan-card__row"><span class="qr-scan-card__key">Lịch hẹn</span><span class="qr-scan-card__val font-mono">${escHtml(d.ngayKham)} · ${escHtml(d.gioHen)}</span></div>
+                <div class="qr-scan-card__row"><span class="qr-scan-card__key">Trạng thái</span><span class="qr-scan-card__val">${escHtml(tenTT)}</span></div>
+            </div>
+            ${nhomHtml}
+            ${actionHtml}
+            <button type="button" class="btn btn-outline-secondary" style="width:100%;margin-top:8px" onclick="moModalQuetQr()">
+                Quét mã khác
+            </button>
+        `;
+        resSec.style.display = '';
+    } catch (err) {
+        loading.style.display = 'none';
+        resSec.innerHTML = `
+            <div class="alert alert--error" style="margin-bottom:12px">Lỗi tra cứu phiếu hẹn. Vui lòng thử lại.</div>
+            <button type="button" class="btn btn-outline-secondary" style="width:100%" onclick="moModalQuetQr()">Quét lại</button>
+        `;
+        resSec.style.display = '';
+    }
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('qr-checkin-modal').style.display !== 'none') {
+        dongModalQuetQr();
+    }
+});
+</script>

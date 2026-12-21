@@ -373,7 +373,8 @@ public class TC03_NgoaiLeVaHangDoiTests
             Assert.Equal(2, phieuSTT.MucUuTien);
 
             var maSTT = HangDoiService.FormatSoThuTu(phieuSTT);
-            Assert.StartsWith("L-", maSTT);
+            Assert.True(int.TryParse(maSTT, out var sttSo) && sttSo >= 1,
+                $"Số thứ tự phải là số nguyên dương tuần tự, nhận được: '{maSTT}'");
         }
         finally
         {

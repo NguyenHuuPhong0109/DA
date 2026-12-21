@@ -30,6 +30,7 @@ public class BacSiTrongCaVM
 public class LuoiKhungGioVM
 {
     public int MaBacSi { get; set; }
+    public int MaChuyenKhoa { get; set; }
     public string HoTenBacSi { get; set; } = "";
     public string? HocVi { get; set; }
     public string TenChuyenKhoa { get; set; } = "";
@@ -113,6 +114,7 @@ public class PhieuHenDienTuVM
     public string? LyDoKham { get; set; }
     public DateTime ThoiGianTao { get; set; }
     public bool CoCanhBao { get; set; }
+    public string QrCodeBase64 { get; set; } = "";
 }
 
 // ── Tra cứu ──────────────────────────────────────────────────────────────────
@@ -153,4 +155,6 @@ public class PhieuHenTraCuuVM
 
     // Phòng (để poll AJAX)
     public int MaPhong { get; set; }
+
+    public string QrCodeBase64 { get; set; } = "";
 }

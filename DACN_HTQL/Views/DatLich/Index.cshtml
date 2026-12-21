@@ -8,19 +8,19 @@
     @* Thanh tiến trình 4 bước *@
     <div class="container">
         <div class="booking-steps">
-            <div class="booking-step active" data-step="1">
+            <div class="booking-step active" data-step="1" data-pos="current">
                 <span class="booking-step__num font-mono">01</span>
                 <span class="booking-step__label">Chuyên khoa</span>
             </div>
-            <div class="booking-step" data-step="2">
+            <div class="booking-step" data-step="2" data-pos="next">
                 <span class="booking-step__num font-mono">02</span>
                 <span class="booking-step__label">Bác sĩ &amp; Ngày</span>
             </div>
-            <div class="booking-step" data-step="3">
+            <div class="booking-step" data-step="3" data-pos="future">
                 <span class="booking-step__num font-mono">03</span>
                 <span class="booking-step__label">Khung giờ</span>
             </div>
-            <div class="booking-step" data-step="4">
+            <div class="booking-step" data-step="4" data-pos="future">
                 <span class="booking-step__num font-mono">04</span>
                 <span class="booking-step__label">Xác nhận</span>
             </div>
@@ -37,8 +37,7 @@
                     <button type="button"
                             class="specialty-card"
                             data-id="@ck.MaChuyenKhoa"
-                            data-ten="@ck.TenChuyenKhoa"
-                            onclick="chonChuyenKhoa(@ck.MaChuyenKhoa, '@Html.Raw(ck.TenChuyenKhoa)')">
+                            data-ten="@ck.TenChuyenKhoa">
                         <div class="specialty-card__icon-wrap">
                             <img src="@SpecialtyIconHelper.GetIconPath(ck.TenChuyenKhoa)"
                                  alt="@ck.TenChuyenKhoa"
@@ -73,6 +72,7 @@
             </div>
 
             <div id="loading-bacsi" style="display:none;color:var(--color-muted);padding:var(--space-md) 0">Đang tải danh sách bác sĩ...</div>
+            <div id="loi-bacsi" role="alert" style="display:none;color:var(--color-danger, #b91c1c);padding:var(--space-md) 0"></div>
             <div id="ds-bacsi" class="doctor-grid"></div>
             <div id="no-bacsi" style="display:none;color:var(--color-muted);padding:var(--space-md) 0">
                 Không có bác sĩ nào có lịch trống trong ngày này. Vui lòng chọn ngày khác.
@@ -92,6 +92,7 @@
             </div>
 
             <div id="loading-slot" style="display:none;color:var(--color-muted);padding:var(--space-md) 0">Đang tải khung giờ...</div>
+            <div id="loi-slot" role="alert" style="display:none;color:var(--color-danger, #b91c1c);padding:var(--space-md) 0"></div>
             <div id="luoi-khung-gio" class="slots-grid"></div>
         </div>
     </section>
@@ -100,12 +101,57 @@
 
 @section Scripts {
 <script>
-let _chuyenKhoa = { id: 0, ten: '' };
-let _bacSi = { id: 0, ten: '' };
-let _khungGio = { id: 0, phienBan: '' };
+// Dùng null (không dùng 0) làm "chưa chọn": ID hợp lệ có thể là 0 ở các CSDL cũ.
+let _chuyenKhoa = { id: null, ten: '' };
+let _bacSi = { id: null, ten: '' };
+let _khungGio = { id: null, phienBan: '' };
 
+// Điều phối request: AbortController + bộ đếm requestSeq để response cũ không ghi đè dữ liệu mới
+let _ctrlBacSi = null, _ctrlSlot = null;
+let _seqBacSi = 0, _seqSlot = 0;
+
+const $id = (x) => document.getElementById(x);
+const coChuyenKhoa = () => Number.isInteger(_chuyenKhoa.id);
+
+function antiCache(url) {
+    return url + (url.includes('?') ? '&' : '?') + `_t=${Date.now()}`;
+}
+const FETCH_OPTS = { cache: 'no-store', headers: { 'Cache-Control': 'no-cache', 'Accept': 'application/json' } };
+
+function huyRequestBacSi() { if (_ctrlBacSi) { _ctrlBacSi.abort(); _ctrlBacSi = null; } _seqBacSi++; }
+function huyRequestSlot()  { if (_ctrlSlot)  { _ctrlSlot.abort();  _ctrlSlot  = null; } _seqSlot++; }
+
+function xoaTrangBacSi() {
+    const ds = $id('ds-bacsi');
+    ds.innerHTML = '';
+    delete ds.dataset.chuyenKhoa;
+    $id('no-bacsi').style.display = 'none';
+    $id('loi-bacsi').style.display = 'none';
+    $id('loi-bacsi').textContent = '';
+    $id('loading-bacsi').style.display = 'none';
+}
+
+function xoaTrangKhungGio() {
+    const g = $id('luoi-khung-gio');
+    g.innerHTML = '';
+    delete g.dataset.bacSi;
+    $id('tenBacSiSlot').textContent = '';
+    $id('infoSlot').textContent = '';
+    $id('loi-slot').style.display = 'none';
+    $id('loi-slot').textContent = '';
+    $id('loading-slot').style.display = 'none';
+    _bacSi = { id: null, ten: '' };
+    _khungGio = { id: null, phienBan: '' };
+}
+
+// Reset sạch toàn bộ trạng thái bước 2 & 3 (dùng khi quay lại bước 1 / chọn chuyên khoa mới)
 function resetSpecialtyCards() {
-    _chuyenKhoa = { id: 0, ten: '' };
+    huyRequestBacSi();
+    huyRequestSlot();
+    _chuyenKhoa = { id: null, ten: '' };
+    xoaTrangBacSi();
+    xoaTrangKhungGio();
+    $id('tenChuyenKhoa').textContent = '';
     document.querySelectorAll('.specialty-card').forEach(c => {
         c.classList.remove('active', 'selected');
         c.removeAttribute('aria-pressed');
@@ -119,9 +165,13 @@ function buocHienTai(n) {
     if (n === 1) {
         resetSpecialtyCards();
     }
+    // data-pos điều khiển hiệu ứng trượt/mờ trên điện thoại (CSS transition):
+    // prev (đã qua, trượt trái + mờ) | current (bên trái) | next (bên phải) | future (chờ ngoài mép phải)
     document.querySelectorAll('.booking-step').forEach((el, i) => {
-        el.classList.toggle('active', i + 1 === n);
-        el.classList.toggle('done', i + 1 < n);
+        const k = i + 1;
+        el.classList.toggle('active', k === n);
+        el.classList.toggle('done', k < n);
+        el.dataset.pos = k < n ? 'prev' : k === n ? 'current' : k === n + 1 ? 'next' : 'future';
     });
     document.querySelectorAll('.booking-panel').forEach((el, i) => {
         el.style.display = (i + 1 === n) ? '' : 'none';
@@ -131,145 +181,252 @@ function buocHienTai(n) {
 function quayLai(n) {
     if (n === 1) {
         resetSpecialtyCards();
+    } else if (n === 2) {
+        huyRequestSlot();
+        xoaTrangKhungGio();
     }
     buocHienTai(n);
 }
 
 function chonChuyenKhoa(id, ten) {
+    id = Number(id);
+    // Reset sạch + hủy mọi fetch dở dang TRƯỚC khi áp dụng chuyên khoa mới
+    huyRequestBacSi();
+    huyRequestSlot();
+    xoaTrangBacSi();
+    xoaTrangKhungGio();
+
     _chuyenKhoa = { id, ten };
     document.querySelectorAll('.specialty-card').forEach(c => {
-        const isMatch = c.getAttribute('data-id') == id;
+        const isMatch = Number(c.dataset.id) === id;
         c.classList.toggle('active', isMatch);
         c.classList.toggle('selected', isMatch);
-        if (isMatch) {
-            c.setAttribute('aria-pressed', 'true');
-        } else {
-            c.removeAttribute('aria-pressed');
-        }
+        if (isMatch) c.setAttribute('aria-pressed', 'true');
+        else c.removeAttribute('aria-pressed');
     });
-    document.getElementById('tenChuyenKhoa').textContent = ten;
+    $id('tenChuyenKhoa').textContent = ten;
     buocHienTai(2);
     layDanhSachBacSi();
 }
 
 async function layDanhSachBacSi() {
-    const ngay = document.getElementById('ngayKham').value;
-    if (!ngay || !_chuyenKhoa.id) return;
+    const ngay = $id('ngayKham').value;
+    if (!coChuyenKhoa() || !ngay) return;
 
-    document.getElementById('loading-bacsi').style.display = '';
-    document.getElementById('ds-bacsi').innerHTML = '';
-    document.getElementById('no-bacsi').style.display = 'none';
+    // Hủy request trước đó + tăng requestSeq
+    huyRequestBacSi();
+    huyRequestSlot();
+    xoaTrangKhungGio();
+    xoaTrangBacSi();
+    if ($id('step-3').style.display !== 'none') buocHienTai(2);
 
-    const res = await fetch(`/DatLich/LayBacSi?maChuyenKhoa=${_chuyenKhoa.id}&ngay=${ngay}`);
-    const data = await res.json();
+    const ctrl = new AbortController();
+    _ctrlBacSi = ctrl;
+    const seq = _seqBacSi;
+    const ckId = _chuyenKhoa.id;
+    const hetHieuLuc = () => ctrl.signal.aborted || seq !== _seqBacSi || _chuyenKhoa.id !== ckId;
 
-    document.getElementById('loading-bacsi').style.display = 'none';
+    $id('loading-bacsi').style.display = '';
+    try {
+        const url = antiCache(`/DatLich/LayBacSi?maChuyenKhoa=${encodeURIComponent(ckId)}&ngay=${encodeURIComponent(ngay)}`);
+        const res = await fetch(url, { ...FETCH_OPTS, signal: ctrl.signal });
+        if (!res.ok) throw new Error(`Máy chủ trả về lỗi ${res.status}.`);
+        const data = await res.json();
+        if (hetHieuLuc()) return;
 
-    if (!data || data.length === 0) {
-        document.getElementById('no-bacsi').style.display = '';
-        return;
+        // Đối chiếu chắc chắn response thuộc đúng chuyên khoa đang chọn
+        if (!data || Number(data.maChuyenKhoa) !== ckId) {
+            throw new Error('Dữ liệu trả về không khớp chuyên khoa đang chọn.');
+        }
+        const dsBacSi = Array.isArray(data.bacSis) ? data.bacSis : [];
+        if (dsBacSi.length === 0) {
+            $id('no-bacsi').style.display = '';
+            return;
+        }
+        renderBacSi(dsBacSi, ckId);
+    } catch (err) {
+        if (err.name === 'AbortError' || hetHieuLuc()) return; // request cũ bị hủy → bỏ qua êm
+        xoaTrangBacSi();
+        const box = $id('loi-bacsi');
+        box.textContent = 'Không tải được danh sách bác sĩ: ' + (err.message || 'lỗi mạng') + ' Vui lòng thử lại.';
+        box.style.display = '';
+    } finally {
+        if (seq === _seqBacSi) $id('loading-bacsi').style.display = 'none';
     }
+}
 
-    const grid = document.getElementById('ds-bacsi');
-    grid.innerHTML = data.map(bs => `
-        <button type="button" class="doctor-card" onclick="chonBacSi(${bs.maBacSi}, '${bs.hoTenBacSi}', '${bs.hocVi ?? ''}')">
-            <div class="doctor-card__avatar" aria-hidden="true">${bs.hoTenBacSi.split(' ').pop()[0]}</div>
-            <div class="doctor-card__info">
-                <div class="doctor-card__name">${bs.hocVi ? bs.hocVi + ' ' : ''}${bs.hoTenBacSi}</div>
-                <div class="doctor-card__slots font-mono">${bs.soSlotTrong} khung giờ trống</div>
-            </div>
-        </button>
-    `).join('');
+function renderBacSi(dsBacSi, ckId) {
+    const grid = $id('ds-bacsi');
+    grid.innerHTML = '';
+    grid.dataset.chuyenKhoa = String(ckId);
+    for (const bs of dsBacSi) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'doctor-card';
+        // Dữ liệu đưa qua data-attribute + textContent (không nối chuỗi vào onclick/innerHTML → an toàn XSS)
+        btn.dataset.id = String(bs.maBacSi);
+        btn.dataset.ten = bs.hoTenBacSi;
+        btn.dataset.hocVi = bs.hocVi || '';
+
+        const avatar = document.createElement('div');
+        avatar.className = 'doctor-card__avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = (bs.hoTenBacSi.trim().split(/\s+/).pop() || '?').charAt(0);
+
+        const info = document.createElement('div');
+        info.className = 'doctor-card__info';
+        const name = document.createElement('div');
+        name.className = 'doctor-card__name';
+        name.textContent = (bs.hocVi ? bs.hocVi + ' ' : '') + bs.hoTenBacSi;
+        const slots = document.createElement('div');
+        slots.className = 'doctor-card__slots font-mono';
+        slots.textContent = `${bs.soSlotTrong} khung giờ trống`;
+        info.append(name, slots);
+
+        btn.append(avatar, info);
+        grid.appendChild(btn);
+    }
 }
 
 async function chonBacSi(id, ten, hocVi) {
+    id = Number(id);
+    if (!coChuyenKhoa()) return;
+    const ngay = $id('ngayKham').value;
+
+    huyRequestSlot();
+    xoaTrangKhungGio();
+
     _bacSi = { id, ten };
-    const ngay = document.getElementById('ngayKham').value;
-    document.getElementById('tenBacSiSlot').textContent = `${hocVi ? hocVi + ' ' : ''}${ten}`;
+    $id('tenBacSiSlot').textContent = `${hocVi ? hocVi + ' ' : ''}${ten}`;
     buocHienTai(3);
 
-    document.getElementById('loading-slot').style.display = '';
-    document.getElementById('luoi-khung-gio').innerHTML = '';
+    const ctrl = new AbortController();
+    _ctrlSlot = ctrl;
+    const seq = _seqSlot;
+    const ckId = _chuyenKhoa.id;
+    const hetHieuLuc = () => ctrl.signal.aborted || seq !== _seqSlot || _chuyenKhoa.id !== ckId || _bacSi.id !== id;
 
-    const res = await fetch(`/DatLich/LayKhungGio?maBacSi=${id}&ngay=${ngay}`);
-    const data = await res.json();
+    $id('loading-slot').style.display = '';
+    try {
+        const url = antiCache(`/DatLich/LayKhungGio?maBacSi=${encodeURIComponent(id)}&ngay=${encodeURIComponent(ngay)}`);
+        const res = await fetch(url, { ...FETCH_OPTS, signal: ctrl.signal });
+        if (!res.ok) throw new Error(`Máy chủ trả về lỗi ${res.status}.`);
+        const data = await res.json();
+        if (hetHieuLuc()) return;
 
-    document.getElementById('loading-slot').style.display = 'none';
+        const grid = $id('luoi-khung-gio');
+        if (!data) {
+            grid.innerHTML = '<p class="empty-notice" style="color:var(--color-muted);padding:var(--space-md) 0">Không tìm thấy ca trực.</p>';
+            return;
+        }
+        if (Number(data.maBacSi) !== id || Number(data.maChuyenKhoa) !== ckId) {
+            throw new Error('Dữ liệu khung giờ không khớp bác sĩ/chuyên khoa đang chọn.');
+        }
 
-    if (!data) {
-        document.getElementById('luoi-khung-gio').innerHTML =
-            '<p class="empty-notice" style="color:var(--color-muted);padding:var(--space-md) 0">Không tìm thấy ca trực.</p>';
-        return;
+        $id('infoSlot').textContent = `${data.tenPhong} · ${ngay.split('-').reverse().join('/')}`;
+        grid.dataset.bacSi = String(id);
+
+        if (!data.slots || data.slots.length === 0) {
+            grid.innerHTML = '<p class="empty-notice" style="color:var(--color-muted);padding:var(--space-md) 0">Không có khung giờ trống.</p>';
+            return;
+        }
+        renderSlots(data.slots, grid);
+    } catch (err) {
+        if (err.name === 'AbortError' || hetHieuLuc()) return;
+        $id('luoi-khung-gio').innerHTML = '';
+        const box = $id('loi-slot');
+        box.textContent = 'Không tải được khung giờ: ' + (err.message || 'lỗi mạng') + ' Vui lòng thử lại.';
+        box.style.display = '';
+    } finally {
+        if (seq === _seqSlot) $id('loading-slot').style.display = 'none';
     }
+}
 
-    document.getElementById('infoSlot').textContent =
-        `${data.tenPhong} · ${ngay.split('-').reverse().join('/')}`;
-
-    const grid = document.getElementById('luoi-khung-gio');
-    if (!data.slots || data.slots.length === 0) {
-        grid.innerHTML = '<p class="empty-notice" style="color:var(--color-muted);padding:var(--space-md) 0">Không có khung giờ trống.</p>';
-        return;
-    }
-
-    grid.innerHTML = data.slots.map(s => {
+function renderSlots(slots, grid) {
+    grid.innerHTML = '';
+    for (const s of slots) {
         const disabled = s.trangThai !== 'ConTrong';
-        const css = disabled
-            ? (s.trangThai === 'DaDat' ? 'slot--da-dat is-taken' : 'slot--tam-khoa is-locked')
-            : 'slot--trong';
-        const label = disabled
-            ? (s.trangThai === 'DaDat' ? 'Đã đặt' : 'Tạm khóa')
-            : '';
-        return `
-            <button type="button"
-                    class="slot-btn ${css}"
-                    ${disabled ? 'disabled aria-disabled="true"' : ''}
-                    onclick="chonSlot(${s.maKhungGio}, '${s.phienBanDongBase64 ?? ''}')">
-                <span class="slot-btn__time font-mono">
-                    ${s.gioBatDau.substring(0,5)} – ${s.gioKetThuc.substring(0,5)}
-                </span>
-                ${label ? `<span class="slot-btn__status font-mono" style="font-size:0.6875rem;margin-top:2px">${label}</span>` : ''}
-            </button>
-        `;
-    }).join('');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let css = 'slot--trong', label = '';
+        if (disabled) {
+            if (s.trangThai === 'DaDat') { css = 'slot--da-dat is-taken'; label = 'Đã đặt'; }
+            else if (s.trangThai === 'QuaGio') { css = 'slot--tam-khoa is-locked'; label = 'Quá giờ'; }
+            else { css = 'slot--tam-khoa is-locked'; label = 'Tạm khóa'; }
+            btn.disabled = true;
+            btn.setAttribute('aria-disabled', 'true');
+        }
+        btn.className = 'slot-btn ' + css;
+        btn.dataset.id = String(s.maKhungGio);
+        btn.dataset.phienBan = s.phienBanDongBase64 || '';
+
+        const time = document.createElement('span');
+        time.className = 'slot-btn__time font-mono';
+        time.textContent = `${s.gioBatDau.substring(0, 5)} – ${s.gioKetThuc.substring(0, 5)}`;
+        btn.appendChild(time);
+        if (label) {
+            const st = document.createElement('span');
+            st.className = 'slot-btn__status font-mono';
+            st.style.cssText = 'font-size:0.6875rem;margin-top:2px';
+            st.textContent = label;
+            btn.appendChild(st);
+        }
+        grid.appendChild(btn);
+    }
 }
 
 function chonSlot(maKhungGio, phienBan) {
     _khungGio = { id: maKhungGio, phienBan };
-    window.location.href = `/DatLich/XacNhan?maKhungGio=${maKhungGio}`;
+    window.location.href = `/DatLich/XacNhan?maKhungGio=${encodeURIComponent(maKhungGio)}`;
 }
 
-// Cho phép bấm trực tiếp vào bước trên thanh tiến trình để quay lại
+// ── Event delegation: đọc data-id / data-ten từ phần tử, không nối chuỗi vào onclick ──
+$id('step-1').addEventListener('click', (e) => {
+    const card = e.target.closest('.specialty-card');
+    if (!card) return;
+    chonChuyenKhoa(card.dataset.id, card.dataset.ten);
+});
+$id('ds-bacsi').addEventListener('click', (e) => {
+    const card = e.target.closest('.doctor-card');
+    if (!card) return;
+    chonBacSi(card.dataset.id, card.dataset.ten, card.dataset.hocVi);
+});
+$id('luoi-khung-gio').addEventListener('click', (e) => {
+    const btn = e.target.closest('.slot-btn');
+    if (!btn || btn.disabled) return;
+    chonSlot(Number(btn.dataset.id), btn.dataset.phienBan);
+});
+
+// Bấm trực tiếp vào bước trên thanh tiến trình
 document.querySelectorAll('.booking-step').forEach(stepEl => {
     stepEl.style.cursor = 'pointer';
     stepEl.addEventListener('click', () => {
         const stepNum = parseInt(stepEl.getAttribute('data-step') || '1', 10);
         if (stepNum === 1) {
             quayLai(1);
-        } else if (stepNum === 2 && _chuyenKhoa.id) {
-            buocHienTai(2);
+        } else if (stepNum === 2 && coChuyenKhoa()) {
+            quayLai(2);
+            // Dữ liệu đang hiển thị phải khớp chuyên khoa hiện tại, nếu không thì tải lại
+            if ($id('ds-bacsi').dataset.chuyenKhoa !== String(_chuyenKhoa.id)) {
+                layDanhSachBacSi();
+            }
         }
+        // Bước 3/4 chỉ đi tới bằng cách chọn bác sĩ / khung giờ để luôn đúng dữ liệu.
     });
 });
 
-// Xử lý khi bấm nút Back của trình duyệt (chống dính trạng thái do bfcache & :focus)
+// Nút Back trình duyệt / bfcache: luôn về trạng thái sạch ở bước 1
 window.addEventListener('pageshow', function (event) {
     const urlParams = new URLSearchParams(window.location.search);
-    const maChuyenKhoa = urlParams.get('maChuyenKhoa');
-    const step1El = document.getElementById('step-1');
-    const isStep1Visible = step1El && step1El.style.display !== 'none';
-
-    if (!maChuyenKhoa || isStep1Visible || event.persisted) {
-        if (!maChuyenKhoa) {
-            resetSpecialtyCards();
-            buocHienTai(1);
-        }
+    if (event.persisted || !urlParams.get('maChuyenKhoa')) {
+        resetSpecialtyCards();
+        buocHienTai(1);
     }
 });
 
 window.addEventListener('popstate', function () {
     const urlParams = new URLSearchParams(window.location.search);
-    const maChuyenKhoa = urlParams.get('maChuyenKhoa');
-    if (!maChuyenKhoa) {
+    if (!urlParams.get('maChuyenKhoa')) {
         resetSpecialtyCards();
         buocHienTai(1);
     }

@@ -169,6 +169,126 @@ public class LeTanController : Controller
     }
 
     // ══════════════════════════════════════════════════════════════
+    //  AJAX: Tra cứu chi tiết phiếu hẹn từ QR Check-in
+    // ══════════════════════════════════════════════════════════════
+    [HttpGet]
+    public async Task<IActionResult> TraCuuPhieuQr(string maDatHen)
+    {
+        if (string.IsNullOrWhiteSpace(maDatHen))
+            return Json(new { found = false, message = "Mã QR không hợp lệ hoặc trống." });
+
+        // Hỗ trợ cả URL đầy đủ (.../DatLich/PhieuHen?maDatHen=BK...) lẫn mã thô (BK...)
+        var raw = maDatHen.Trim();
+        var m = System.Text.RegularExpressions.Regex.Match(
+            raw, @"BK\d{6}-\d{3}", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var code = m.Success ? m.Value.ToUpperInvariant() : raw.ToUpperInvariant();
+
+        var phieu = await _db.PhieuDatHens
+            .Include(p => p.BenhNhan)
+            .Include(p => p.PhieuSoThuTu)
+            .Include(p => p.KhungGio)
+                .ThenInclude(k => k.CaTruc)
+                    .ThenInclude(c => c.PhongKham)
+            .Include(p => p.KhungGio)
+                .ThenInclude(k => k.CaTruc)
+                    .ThenInclude(c => c.BacSi)
+                        .ThenInclude(b => b.ChuyenKhoa)
+            .FirstOrDefaultAsync(p => p.MaDatHen.ToUpper() == code);
+
+        if (phieu == null)
+            return Json(new { found = false, message = $"Không tìm thấy phiếu hẹn [{code}]." });
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var ngayKham = phieu.KhungGio.CaTruc.NgayTruc;
+        var gioHen = phieu.KhungGio.GioBatDau;
+
+        bool canCheckIn = false;
+        bool isQuaHan30Phut = false;
+        string nhomDuKien = "";
+        string moTaNhom = "";
+        string lyDoKhongCheckIn = "";
+
+        if (phieu.TrangThaiHen == "DaHuy")
+        {
+            lyDoKhongCheckIn = "Phiếu hẹn này đã bị hủy.";
+        }
+        else if (phieu.TrangThaiHen == "DaCheckIn")
+        {
+            var sttStr = phieu.PhieuSoThuTu != null
+                ? $" (Số: {HangDoiService.FormatSoThuTu(phieu.PhieuSoThuTu)})"
+                : "";
+            lyDoKhongCheckIn = $"Phiếu hẹn đã được check-in trước đó{sttStr}.";
+        }
+        else if (phieu.TrangThaiHen == "DaKham")
+        {
+            lyDoKhongCheckIn = "Bệnh nhân đã hoàn tất khám cho phiếu hẹn này.";
+        }
+        else if (phieu.TrangThaiHen == "VangHen")
+        {
+            isQuaHan30Phut = true;
+            lyDoKhongCheckIn = "Phiếu đã chuyển trạng thái vắng hẹn (quá 30 phút). Vui lòng tiếp nhận theo diện khách đến trực tiếp.";
+        }
+        else if (ngayKham > today)
+        {
+            lyDoKhongCheckIn = $"Phiếu hẹn khám vào ngày {ngayKham:dd/MM/yyyy}, chưa đến ngày khám.";
+        }
+        else if (ngayKham < today)
+        {
+            isQuaHan30Phut = true;
+            lyDoKhongCheckIn = $"Phiếu hẹn ngày {ngayKham:dd/MM/yyyy} đã quá hạn.";
+        }
+        else
+        {
+            var thoiDiemHen = ngayKham.ToDateTime(gioHen);
+            var trePhut = (DateTime.Now - thoiDiemHen).TotalMinutes;
+
+            if (trePhut > 30)
+            {
+                isQuaHan30Phut = true;
+                nhomDuKien = "QuaHan";
+                lyDoKhongCheckIn = $"Bệnh nhân đến trễ {(int)Math.Floor(trePhut)} phút (quá 30 phút so với giờ hẹn {gioHen:HH\\:mm}). Vui lòng tiếp nhận theo diện khách đến trực tiếp.";
+            }
+            else if (trePhut > 15)
+            {
+                canCheckIn = true;
+                nhomDuKien = "2";
+                moTaNhom = $"Trễ {(int)Math.Ceiling(trePhut)} phút (16–30 phút) → Xếp ưu tiên Trễ hẹn (Mức 2)";
+            }
+            else
+            {
+                canCheckIn = true;
+                nhomDuKien = "1";
+                moTaNhom = trePhut <= 0
+                    ? "Đến đúng giờ / sớm → Xếp ưu tiên Đặt hẹn (Mức 1)"
+                    : $"Trễ {(int)Math.Ceiling(trePhut)} phút (≤ 15 phút) → Xếp ưu tiên Đặt hẹn (Mức 1)";
+            }
+        }
+
+        return Json(new
+        {
+            found = true,
+            phieu.MaPhieuHen,
+            phieu.MaDatHen,
+            phieu.TrangThaiHen,
+            tenBenhNhan = phieu.BenhNhan.TenBenhNhan,
+            soDienThoai = phieu.BenhNhan.SoDienThoai,
+            coCanhBao = phieu.BenhNhan.CoCanhBao,
+            soLanVangHen = phieu.BenhNhan.SoLanVangHen,
+            tenBacSi = $"{phieu.KhungGio.CaTruc.BacSi.HocVi} {phieu.KhungGio.CaTruc.BacSi.HoTenBacSi}".Trim(),
+            tenChuyenKhoa = phieu.KhungGio.CaTruc.BacSi.ChuyenKhoa?.TenChuyenKhoa ?? "",
+            tenPhong = phieu.KhungGio.CaTruc.PhongKham.TenPhong,
+            maPhong = phieu.KhungGio.CaTruc.MaPhong,
+            ngayKham = ngayKham.ToString("dd/MM/yyyy"),
+            gioHen = gioHen.ToString(@"HH\:mm"),
+            canCheckIn,
+            isQuaHan30Phut,
+            nhomDuKien,
+            moTaNhom,
+            lyDoKhongCheckIn,
+        });
+    }
+
+    // ══════════════════════════════════════════════════════════════
     //  AJAX: Tra cứu BenhNhan theo SoDienThoai (auto-fill walk-in)
     // ══════════════════════════════════════════════════════════════
     [HttpGet]

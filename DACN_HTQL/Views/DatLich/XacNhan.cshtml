@@ -3,7 +3,15 @@
     ViewData["Title"] = "Xác nhận đặt lịch";
 }
 
-<div class="container" style="padding-block:var(--space-2xl)">
+<div class="container confirm-page" style="padding-block:var(--space-2xl)">
+
+    @* Thanh tiến trình: đang ở bước 4 (Xác nhận) — đồng bộ với trang chọn lịch *@
+    <div class="booking-steps" aria-label="Tiến trình đặt lịch">
+        <div class="booking-step done" data-step="1" data-pos="prev"><span class="booking-step__num font-mono">01</span><span class="booking-step__label">Chuyên khoa</span></div>
+        <div class="booking-step done" data-step="2" data-pos="prev"><span class="booking-step__num font-mono">02</span><span class="booking-step__label">Bác sĩ &amp; Ngày</span></div>
+        <div class="booking-step done" data-step="3" data-pos="prev"><span class="booking-step__num font-mono">03</span><span class="booking-step__label">Khung giờ</span></div>
+        <div class="booking-step active" data-step="4" data-pos="current"><span class="booking-step__num font-mono">04</span><span class="booking-step__label">Xác nhận</span></div>
+    </div>
 
     <div class="confirm-layout">
         @* Bên trái: tóm tắt lịch hẹn *@
@@ -64,13 +72,10 @@
 
                 <div class="form-group">
                     <label asp-for="SoDienThoai" class="form-label"></label>
-                    <div class="input-with-status">
-                        <input asp-for="SoDienThoai"
-                               class="form-control font-mono"
-                               placeholder="0901234567"
-                               oninput="traCuuBenhNhan(this.value)" />
-                        <span id="sdt-status" class="input-status"></span>
-                    </div>
+                    <input asp-for="SoDienThoai"
+                           class="form-control font-mono"
+                           type="tel" inputmode="tel"
+                           placeholder="0901234567" />
                     <span asp-validation-for="SoDienThoai" class="field-validation-error"></span>
                 </div>
 
@@ -81,7 +86,7 @@
                     <span asp-validation-for="TenBenhNhan" class="field-validation-error"></span>
                 </div>
 
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md)">
+                <div class="form-row-2">
                     <div class="form-group">
                         <label asp-for="NamSinh" class="form-label"></label>
                         <input asp-for="NamSinh" id="namSinh" type="number"
@@ -132,28 +137,4 @@
 
 @section Scripts {
 <partial name="_ValidationScriptsPartial" />
-<script>
-let _traCuuTimeout;
-async function traCuuBenhNhan(sdt) {
-    clearTimeout(_traCuuTimeout);
-    const statusEl = document.getElementById('sdt-status');
-    if (sdt.length < 9) { statusEl.textContent = ''; return; }
-
-    _traCuuTimeout = setTimeout(async () => {
-        statusEl.textContent = '...';
-        try {
-            const res = await fetch(`/DatLich/TraCuuBenhNhan?sdt=${encodeURIComponent(sdt)}`);
-            const data = await res.json();
-            if (data) {
-                document.getElementById('tenBenhNhan').value = data.tenBenhNhan ?? '';
-                statusEl.textContent = 'Khách quen';
-                statusEl.className = 'input-status input-status--ok';
-            } else {
-                statusEl.textContent = 'Bệnh nhân mới';
-                statusEl.className = 'input-status input-status--new';
-            }
-        } catch { statusEl.textContent = ''; }
-    }, 500);
-}
-</script>
 }

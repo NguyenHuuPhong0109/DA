@@ -42,6 +42,7 @@ public class BacSiController : Controller
         // Lấy ca trực hôm nay
         var caTrucs = await _db.CaTrucs
             .Include(c => c.PhongKham)
+                .ThenInclude(pk => pk.ChuyenKhoa)
             .Include(c => c.KhungGios)
             .Where(c => c.MaBacSi == bacSi.MaBacSi && c.NgayTruc == today)
             .OrderBy(c => c.GioBatDauCa)
@@ -123,9 +124,12 @@ public class BacSiController : Controller
 
         ViewBag.HangDoiPhong    = hangDoiPhong;
         ViewBag.MaPhongList     = maPhongList;
-        ViewBag.TenPhongMap     = caTrucs
+        ViewBag.TenPhongMap      = caTrucs
             .DistinctBy(c => c.MaPhong)
             .ToDictionary(c => c.MaPhong, c => c.PhongKham.TenPhong);
+        ViewBag.TenChuyenKhoaMap = caTrucs
+            .DistinctBy(c => c.MaPhong)
+            .ToDictionary(c => c.MaPhong, c => c.PhongKham.ChuyenKhoa?.TenChuyenKhoa ?? "");
 
         var vm = new BacSiDashboardVM
         {
@@ -158,8 +162,10 @@ public class BacSiController : Controller
             maPhieu        = result.MaPhieu,
             soThuTu        = result.SoThuTu,
             maSoThuTu      = result.MaSoThuTu,
+            mucUuTien      = result.MucUuTien,
             tenBenhNhan    = result.TenBenhNhan,
             tenPhong       = result.TenPhong,
+            tenChuyenKhoa  = result.TenChuyenKhoa,
             soLanGoi       = result.SoLanGoi,
             trangThaiPhieu = result.TrangThaiPhieu,
         });
@@ -182,8 +188,10 @@ public class BacSiController : Controller
             maPhieu        = result.MaPhieu,
             soThuTu        = result.SoThuTu,
             maSoThuTu      = result.MaSoThuTu,
+            mucUuTien      = result.MucUuTien,
             tenBenhNhan    = result.TenBenhNhan,
             tenPhong       = result.TenPhong,
+            tenChuyenKhoa  = result.TenChuyenKhoa,
             soLanGoi       = result.SoLanGoi,
             trangThaiPhieu = result.TrangThaiPhieu,
         });

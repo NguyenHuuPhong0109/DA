@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using DACN_HTQL.Data;
 using DACN_HTQL.Models.Entities;
 
@@ -55,41 +55,63 @@ public class HangDoiService
         // PhĂ¢n loáº¡i Æ°u tiĂªn
         string loaiKhach;
         int    mucUuTien;
-        string prefix;
 
         if (thoiGianTre <= 15)
         {
             loaiKhach  = "DatTruoc";
             mucUuTien  = 1;
-            prefix     = "A";
         }
         else // 16â€“30 phĂºt
         {
             loaiKhach  = "DatTruocTre";
             mucUuTien  = 2;
-            prefix     = "L";
         }
 
-        var today      = DateOnly.FromDateTime(DateTime.Today);
-        int soThuTuMoi = await DemSoThuTuTiepTheoAsync(maPhong, today, prefix);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        PhieuSoThuTu phieu;
 
-        var phieu = new PhieuSoThuTu
+        if (_db.Database.IsRelational())
         {
-            SoThuTu         = soThuTuMoi,
-            NgayCapSo       = today,
-            LoaiKhach       = loaiKhach,
-            MucUuTien       = mucUuTien,
-            GioHen          = gioHen,
-            ThoiGianCheckIn = DateTime.Now,
-            TrangThaiPhieu  = "DangCho",
-            MaPhong         = maPhong,
-            MaBenhNhan      = phieuHen.MaBenhNhan,
-            MaPhieuHen      = maPhieuHen,
-        };
-
-        phieuHen.TrangThaiHen = "DaCheckIn";
-        _db.PhieuSoThuTus.Add(phieu);
-        await _db.SaveChangesAsync();
+            await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            int soThuTuMoi = await DemSoThuTuTiepTheoAsync(today);
+            phieu = new PhieuSoThuTu
+            {
+                SoThuTu         = soThuTuMoi,
+                NgayCapSo       = today,
+                LoaiKhach       = loaiKhach,
+                MucUuTien       = mucUuTien,
+                GioHen          = gioHen,
+                ThoiGianCheckIn = DateTime.Now,
+                TrangThaiPhieu  = "DangCho",
+                MaPhong         = maPhong,
+                MaBenhNhan      = phieuHen.MaBenhNhan,
+                MaPhieuHen      = maPhieuHen,
+            };
+            phieuHen.TrangThaiHen = "DaCheckIn";
+            _db.PhieuSoThuTus.Add(phieu);
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        else
+        {
+            int soThuTuMoi = await DemSoThuTuTiepTheoAsync(today);
+            phieu = new PhieuSoThuTu
+            {
+                SoThuTu         = soThuTuMoi,
+                NgayCapSo       = today,
+                LoaiKhach       = loaiKhach,
+                MucUuTien       = mucUuTien,
+                GioHen          = gioHen,
+                ThoiGianCheckIn = DateTime.Now,
+                TrangThaiPhieu  = "DangCho",
+                MaPhong         = maPhong,
+                MaBenhNhan      = phieuHen.MaBenhNhan,
+                MaPhieuHen      = maPhieuHen,
+            };
+            phieuHen.TrangThaiHen = "DaCheckIn";
+            _db.PhieuSoThuTus.Add(phieu);
+            await _db.SaveChangesAsync();
+        }
 
         return (phieu, null);
     }
@@ -119,25 +141,49 @@ public class HangDoiService
             isNew = true;
         }
 
-        var today      = DateOnly.FromDateTime(DateTime.Today);
-        int soThuTuMoi = await DemSoThuTuTiepTheoAsync(maPhong, today, "W");
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        PhieuSoThuTu phieu;
 
-        var phieu = new PhieuSoThuTu
+        if (_db.Database.IsRelational())
         {
-            SoThuTu         = soThuTuMoi,
-            NgayCapSo       = today,
-            LoaiKhach       = "VangLai",
-            MucUuTien       = 3,
-            GioHen          = null,
-            ThoiGianCheckIn = DateTime.Now,
-            TrangThaiPhieu  = "DangCho",
-            MaPhong         = maPhong,
-            MaBenhNhan      = bn.MaBenhNhan,
-            MaPhieuHen      = null,
-        };
-
-        _db.PhieuSoThuTus.Add(phieu);
-        await _db.SaveChangesAsync();
+            await using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            int soThuTuMoi = await DemSoThuTuTiepTheoAsync(today);
+            phieu = new PhieuSoThuTu
+            {
+                SoThuTu         = soThuTuMoi,
+                NgayCapSo       = today,
+                LoaiKhach       = "VangLai",
+                MucUuTien       = 3,
+                GioHen          = null,
+                ThoiGianCheckIn = DateTime.Now,
+                TrangThaiPhieu  = "DangCho",
+                MaPhong         = maPhong,
+                MaBenhNhan      = bn.MaBenhNhan,
+                MaPhieuHen      = null,
+            };
+            _db.PhieuSoThuTus.Add(phieu);
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        else
+        {
+            int soThuTuMoi = await DemSoThuTuTiepTheoAsync(today);
+            phieu = new PhieuSoThuTu
+            {
+                SoThuTu         = soThuTuMoi,
+                NgayCapSo       = today,
+                LoaiKhach       = "VangLai",
+                MucUuTien       = 3,
+                GioHen          = null,
+                ThoiGianCheckIn = DateTime.Now,
+                TrangThaiPhieu  = "DangCho",
+                MaPhong         = maPhong,
+                MaBenhNhan      = bn.MaBenhNhan,
+                MaPhieuHen      = null,
+            };
+            _db.PhieuSoThuTus.Add(phieu);
+            await _db.SaveChangesAsync();
+        }
 
         return (phieu, isNew);
     }
@@ -159,6 +205,7 @@ public class HangDoiService
         var dangCho = await _db.PhieuSoThuTus
             .Include(p => p.BenhNhan)
             .Include(p => p.PhongKham)
+                .ThenInclude(pk => pk.ChuyenKhoa)
             .Where(p => p.MaPhong == maPhong
                      && p.NgayCapSo == today
                      && p.TrangThaiPhieu == "DangCho")
@@ -213,9 +260,11 @@ public class HangDoiService
             MaPhieu      = chon.MaPhieu,
             SoThuTu      = chon.SoThuTu,
             LoaiKhach    = chon.LoaiKhach,
+            MucUuTien    = chon.MucUuTien,
             Prefix       = LoaiKhachToPrefix(chon.LoaiKhach),
             TenBenhNhan  = chon.BenhNhan?.TenBenhNhan ?? "",
             TenPhong     = chon.PhongKham?.TenPhong ?? "",
+            TenChuyenKhoa = chon.PhongKham?.ChuyenKhoa?.TenChuyenKhoa ?? "",
             SoLanGoi     = chon.SoLanGoi,
             TrangThaiPhieu = chon.TrangThaiPhieu,
         };
@@ -230,6 +279,7 @@ public class HangDoiService
         var phieu = await _db.PhieuSoThuTus
             .Include(p => p.BenhNhan)
             .Include(p => p.PhongKham)
+                .ThenInclude(pk => pk.ChuyenKhoa)
             .Include(p => p.PhieuDatHen)
                 .ThenInclude(ph => ph!.BenhNhan)
             .FirstOrDefaultAsync(p => p.MaPhieu == maPhieu);
@@ -252,9 +302,11 @@ public class HangDoiService
             MaPhieu        = phieu.MaPhieu,
             SoThuTu        = phieu.SoThuTu,
             LoaiKhach      = phieu.LoaiKhach,
+            MucUuTien      = phieu.MucUuTien,
             Prefix         = LoaiKhachToPrefix(phieu.LoaiKhach),
             TenBenhNhan    = phieu.BenhNhan?.TenBenhNhan ?? "",
             TenPhong       = phieu.PhongKham?.TenPhong ?? "",
+            TenChuyenKhoa  = phieu.PhongKham?.ChuyenKhoa?.TenChuyenKhoa ?? "",
             SoLanGoi       = phieu.SoLanGoi,
             TrangThaiPhieu = phieu.TrangThaiPhieu,
         };
@@ -398,20 +450,14 @@ public class HangDoiService
     /// L = DatTruocTre (MucUuTien=2 trễ 16–30 phút)
     /// W = VangLai (MucUuTien=3)
     /// </summary>
-    private async Task<int> DemSoThuTuTiepTheoAsync(int maPhong, DateOnly ngay, string prefix)
+    private async Task<int> DemSoThuTuTiepTheoAsync(DateOnly ngay)
     {
-        string loai = prefix switch
-        {
-            "A" => "DatTruoc",
-            "W" => "VangLai",
-            "L" => "DatTruocTre",
-            _   => prefix,
-        };
+        var maxSo = await _db.PhieuSoThuTus
+            .Where(p => p.NgayCapSo == ngay)
+            .Select(p => (int?)p.SoThuTu)
+            .MaxAsync();
 
-        return await _db.PhieuSoThuTus.CountAsync(p =>
-            p.MaPhong == maPhong &&
-            p.NgayCapSo == ngay &&
-            p.LoaiKhach == loai) + 1;
+        return (maxSo ?? 0) + 1;
     }
 
     public static string LoaiKhachToPrefix(string loaiKhach) => loaiKhach switch
@@ -423,8 +469,7 @@ public class HangDoiService
         _             => "A",
     };
 
-    public static string FormatSoThuTu(PhieuSoThuTu p)
-        => $"{LoaiKhachToPrefix(p.LoaiKhach)}-{p.SoThuTu:D3}";
+    public static string FormatSoThuTu(PhieuSoThuTu p) => p.SoThuTu.ToString();
 }
 
 // â”€â”€ DTOs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -434,13 +479,15 @@ public class GoiSoResultDto
     public int    MaPhieu        { get; set; }
     public int    SoThuTu        { get; set; }
     public string LoaiKhach      { get; set; } = "";
+    public int    MucUuTien      { get; set; } = 3;
     public string Prefix         { get; set; } = "A";
     public string TenBenhNhan    { get; set; } = "";
     public string TenPhong       { get; set; } = "";
+    public string TenChuyenKhoa  { get; set; } = "";
     public int    SoLanGoi       { get; set; }
     public string TrangThaiPhieu { get; set; } = "";
     // Computed
-    public string MaSoThuTu => $"{Prefix}-{SoThuTu:D3}";
+    public string MaSoThuTu => SoThuTu.ToString();
 }
 
 public class PhongChoVM

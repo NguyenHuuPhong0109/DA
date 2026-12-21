@@ -22,7 +22,7 @@
         <form method="post" asp-action="DangKy" novalidate>
             @Html.AntiForgeryToken()
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md)">
+            <div class="form-row-2">
                 <div class="form-group">
                     <label asp-for="HoTen" class="form-label"></label>
                     <input asp-for="HoTen" class="form-control" placeholder="Nguyễn Văn A" />
@@ -48,7 +48,7 @@
                 <span asp-validation-for="TenTaiKhoan" class="field-validation-error"></span>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md)">
+            <div class="form-row-2">
                 <div class="form-group">
                     <label asp-for="MatKhau" class="form-label"></label>
                     <input asp-for="MatKhau" class="form-control" placeholder="Ít nhất 6 ký tự"

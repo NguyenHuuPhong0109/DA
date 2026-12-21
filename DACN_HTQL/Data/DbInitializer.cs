@@ -430,7 +430,8 @@ public static class DbInitializer
         db.PhieuDatHens.AddRange(phieuHenList);
         await db.SaveChangesAsync();
 
-        // Tạo PhieuSoThuTu hoàn tất cho các phiếu DaKham lịch sử
+        // Tạo PhieuSoThuTu hoàn tất cho các phiếu DaKham lịch sử (đếm tuần tự 1, 2, 3... chung toàn phòng khám theo ngày)
+        var histSeqByDate = new Dictionary<DateOnly, int>();
         foreach (var ph in phieuHenList.Where(p => p.TrangThaiHen == "DaKham"))
         {
             var slot = khungGioList.First(k => k.MaKhungGio == ph.MaKhungGio);
@@ -441,9 +442,12 @@ public static class DbInitializer
             var batDau = goiSo.AddMinutes(2);
             var hoanTat = batDau.AddMinutes(15);
 
+            int nextStt = histSeqByDate.GetValueOrDefault(ca.NgayTruc, 0) + 1;
+            histSeqByDate[ca.NgayTruc] = nextStt;
+
             phieuSttList.Add(new PhieuSoThuTu
             {
-                SoThuTu            = (ph.MaPhieuHen % 30) + 1,
+                SoThuTu            = nextStt,
                 NgayCapSo          = ca.NgayTruc,
                 LoaiKhach          = "DatTruoc",
                 MucUuTien          = 1,
@@ -953,6 +957,13 @@ public static class DbInitializer
         db.PhieuDatHens.AddRange(todayPhieuHenList);
         await db.SaveChangesAsync();
 
+        // Đánh lại SoThuTu tuần tự 1, 2, 3... chung toàn phòng khám cho ngày hôm nay theo thứ tự check-in
+        int todaySeq = 1;
+        foreach (var item in todayPhieuSttList.OrderBy(x => x.ThoiGianCheckIn))
+        {
+            item.SoThuTu = todaySeq++;
+        }
+
         db.PhieuSoThuTus.AddRange(todayPhieuSttList);
         await db.SaveChangesAsync();
 
@@ -977,16 +988,29 @@ public static class DbInitializer
             DELETE FROM TaiKhoan;
             DELETE FROM VaiTro;
 
-            DBCC CHECKIDENT ('PhieuSoThuTu', RESEED, 0);
-            DBCC CHECKIDENT ('PhieuDatHen', RESEED, 0);
-            DBCC CHECKIDENT ('KhungGio', RESEED, 0);
-            DBCC CHECKIDENT ('CaTruc', RESEED, 0);
-            DBCC CHECKIDENT ('BenhNhan', RESEED, 0);
-            DBCC CHECKIDENT ('BacSi', RESEED, 0);
-            DBCC CHECKIDENT ('PhongKham', RESEED, 0);
-            DBCC CHECKIDENT ('ChuyenKhoa', RESEED, 0);
-            DBCC CHECKIDENT ('TaiKhoan', RESEED, 0);
-            DBCC CHECKIDENT ('VaiTro', RESEED, 0);
+            -- Reset identity để dòng kế tiếp luôn nhận ID = 1.
+            -- Lưu ý: bảng mới tạo (chưa từng insert, last_value IS NULL) mà RESEED 0 thì dòng đầu tiên
+            -- sẽ nhận ID = 0 (làm hỏng các kiểm tra '!id' ở frontend); bảng đã từng insert thì RESEED 0
+            -- cho dòng kế tiếp ID = 1. Vì vậy phải RESEED 1 với bảng chưa từng dùng.
+            DECLARE @tbl SYSNAME, @sql NVARCHAR(400);
+            DECLARE cur CURSOR LOCAL FAST_FORWARD FOR
+                SELECT t.name FROM sys.tables t
+                JOIN sys.identity_columns ic ON ic.object_id = t.object_id
+                WHERE t.name IN ('PhieuSoThuTu','PhieuDatHen','KhungGio','CaTruc','BenhNhan',
+                                 'BacSi','PhongKham','ChuyenKhoa','TaiKhoan','VaiTro');
+            OPEN cur;
+            FETCH NEXT FROM cur INTO @tbl;
+            WHILE @@FETCH_STATUS = 0
+            BEGIN
+                IF EXISTS (SELECT 1 FROM sys.identity_columns
+                           WHERE object_id = OBJECT_ID(@tbl) AND last_value IS NULL)
+                    SET @sql = N'DBCC CHECKIDENT (''' + @tbl + N''', RESEED, 1) WITH NO_INFOMSGS';
+                ELSE
+                    SET @sql = N'DBCC CHECKIDENT (''' + @tbl + N''', RESEED, 0) WITH NO_INFOMSGS';
+                EXEC sp_executesql @sql;
+                FETCH NEXT FROM cur INTO @tbl;
+            END
+            CLOSE cur; DEALLOCATE cur;
         ";
         await db.Database.ExecuteSqlRawAsync(sql);
     }

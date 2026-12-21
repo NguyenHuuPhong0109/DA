@@ -143,7 +143,8 @@ public class TC01_HappyPathTests
             Assert.Equal("DangCho", phieuSTT.TrangThaiPhieu);
 
             var maSoHienThi = HangDoiService.FormatSoThuTu(phieuSTT);
-            Assert.StartsWith("A-", maSoHienThi);
+            Assert.True(int.TryParse(maSoHienThi, out var sttSo) && sttSo >= 1,
+                $"Số thứ tự phải là số nguyên dương tuần tự, nhận được: '{maSoHienThi}'");
 
             // Phiếu hẹn điện tử đã chuyển sang DaCheckIn
             var phieuReload = await db.PhieuDatHens.FindAsync(phieu.MaPhieuHen);

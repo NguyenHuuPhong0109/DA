@@ -19,8 +19,16 @@
         </div>
     </form>
 
-    <div class="alert alert--info" style="margin-top:var(--space-md);margin-bottom:var(--space-lg);font-size:var(--text-xs);line-height:1.5">
-        <strong>Quy định tiếp nhận:</strong> Trễ &le; 15 phút được xếp lượt đúng giờ (A-xxx, ưu tiên 1); trễ 16–30 phút chuyển sang lượt trễ (L-xxx, ưu tiên 2, xếp trước vãng lai W-xxx); quá 30 phút chưa check-in sẽ tự động tính vắng hẹn.
+    <div class="alert alert--info alert--stacked reception-rules" style="margin-top:var(--space-md);margin-bottom:var(--space-lg)">
+        <strong class="reception-rules__title">Quy định tiếp nhận tại quầy lễ tân</strong>
+        <p class="reception-rules__intro">
+            Vui lòng đến <strong>quầy lễ tân</strong> trước giờ hẹn <strong>15 phút</strong> và xuất trình mã đặt hẹn (hoặc mã QR) để nhận số thứ tự vào phòng khám:
+        </p>
+        <ul class="reception-rules__list">
+            <li><strong>Đúng giờ hoặc trễ &le; 15 phút:</strong> Được xếp ưu tiên khám theo lượt hẹn trước.</li>
+            <li><strong>Trễ 16 – 30 phút:</strong> Chuyển sang lượt trễ hẹn, vẫn được ưu tiên khám trước <strong>khách đến trực tiếp</strong>.</li>
+            <li><strong>Trễ quá 30 phút:</strong> Phiếu hẹn tự động tính vắng hẹn; nếu vẫn muốn khám, vui lòng đăng ký lại tại quầy lễ tân như <strong>khách đến trực tiếp</strong>.</li>
+        </ul>
     </div>
 
     @if (TempData["Success"] != null) { <div class="alert alert--success" style="margin-bottom:var(--space-md)">@TempData["Success"]</div> }
@@ -88,20 +96,20 @@
                                  data-stt="@p.SoThuTuBenhNhan"
                                  id="qp-@p.MaPhieuHen">
                                 <div class="queue-progress__my">
-                                    <div class="queue-progress__label">Số của bạn</div>
-                                    <div class="queue-num font-mono" style="font-size:1.8rem;color:var(--color-primary)">@p.SoThuTuBenhNhan?.ToString("D3")</div>
+                                    <div class="queue-progress__label">Mã số của bạn</div>
+                                    <div class="queue-num font-mono" style="font-size:1.8rem;color:var(--color-primary)">@p.SoThuTuBenhNhan</div>
                                 </div>
                                 <div class="queue-progress__live">
                                     <div class="queue-progress__item">
                                         <span class="queue-progress__key">Đang gọi</span>
                                         <span class="queue-progress__val font-mono" id="dangGoi-@p.MaPhieuHen" style="color:var(--color-info)">
-                                            @(td.SoThuTuDangGoi.HasValue ? td.SoThuTuDangGoi.Value.ToString("D3") : "—")
+                                            @(td.SoThuTuDangGoi.HasValue ? td.SoThuTuDangGoi.Value.ToString() : "—")
                                         </span>
                                     </div>
                                     <div class="queue-progress__item">
                                         <span class="queue-progress__key">Đang khám</span>
                                         <span class="queue-progress__val font-mono" id="dangKham-@p.MaPhieuHen" style="color:var(--color-success)">
-                                            @(td.SoThuTuDangKham.HasValue ? td.SoThuTuDangKham.Value.ToString("D3") : "—")
+                                            @(td.SoThuTuDangKham.HasValue ? td.SoThuTuDangKham.Value.ToString() : "—")
                                         </span>
                                     </div>
                                     <div class="queue-progress__item">
@@ -182,9 +190,9 @@
                 if (!d) continue;
 
                 document.getElementById('dangGoi-'  + id).textContent =
-                    d.soThuTuDangGoi  != null ? String(d.soThuTuDangGoi).padStart(3,'0')  : '—';
+                    d.soThuTuDangGoi  != null ? String(d.soThuTuDangGoi)  : '—';
                 document.getElementById('dangKham-' + id).textContent =
-                    d.soThuTuDangKham != null ? String(d.soThuTuDangKham).padStart(3,'0') : '—';
+                    d.soThuTuDangKham != null ? String(d.soThuTuDangKham) : '—';
                 document.getElementById('soCho-'    + id).textContent =
                     d.soBenhNhanChoPhamTruoc ?? '0';
 

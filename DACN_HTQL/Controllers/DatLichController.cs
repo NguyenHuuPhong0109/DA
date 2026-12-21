@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DACN_HTQL.Data;
+using DACN_HTQL.Helpers;
 using DACN_HTQL.Models.Entities;
 using DACN_HTQL.Models.ViewModels;
 using DACN_HTQL.Services;
@@ -21,6 +22,7 @@ public class DatLichController : Controller
     }
 
     // ─── Trang chính đặt lịch ───────────────────────────────────────────────
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> Index()
     {
         ViewData["Title"] = "Đặt lịch khám";
@@ -33,69 +35,108 @@ public class DatLichController : Controller
 
     // ─── AJAX: Lấy danh sách Bác sĩ theo Chuyên khoa + Ngày ───────────────
     [HttpGet]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> LayBacSi(int maChuyenKhoa, string ngay)
     {
         if (!DateOnly.TryParse(ngay, out var ngayKham))
             return BadRequest("Ngày không hợp lệ.");
 
-        var bacSis = await _db.BacSis
-            .Where(b => b.MaChuyenKhoa == maChuyenKhoa && b.TrangThai == "HoatDong")
-            .Select(b => new
-            {
-                b.MaBacSi,
-                b.HoTenBacSi,
-                b.HocVi,
-                SoSlotTrong = _db.KhungGios.Count(k =>
-                    k.CaTruc.MaBacSi == b.MaBacSi &&
-                    k.CaTruc.NgayTruc == ngayKham &&
-                    k.LoaiKhungGio == "DatHen" &&
-                    k.TrangThai == "ConTrong"),
-            })
-            .Where(b => b.SoSlotTrong > 0)
-            .OrderBy(b => b.HoTenBacSi)
-            .ToListAsync();
+        // Quy tắc BR-01: chỉ đặt được khi còn >= 30 phút trước giờ khám → không đếm slot đã quá hạn.
+        var moc = DateTime.Now.AddMinutes(30);
+        var ngayMoc = DateOnly.FromDateTime(moc);
+        var gioMoc  = TimeOnly.FromDateTime(moc);
+        bool daQuaNgay = ngayKham < ngayMoc;
+        bool laHomNay  = ngayKham == ngayMoc;
 
-        return Json(bacSis);
+        var bacSis = daQuaNgay
+            ? new List<BacSiSlotDto>()
+            : await _db.BacSis
+                .Where(b => b.MaChuyenKhoa == maChuyenKhoa && b.TrangThai == "HoatDong")
+                .Select(b => new BacSiSlotDto
+                {
+                    MaBacSi    = b.MaBacSi,
+                    HoTenBacSi = b.HoTenBacSi,
+                    HocVi      = b.HocVi,
+                    SoSlotTrong = _db.KhungGios.Count(k =>
+                        k.CaTruc.MaBacSi == b.MaBacSi &&
+                        k.CaTruc.NgayTruc == ngayKham &&
+                        k.CaTruc.TrangThaiCa == "MoKham" &&
+                        k.LoaiKhungGio == "DatHen" &&
+                        k.TrangThai == "ConTrong" &&
+                        (!laHomNay || k.GioBatDau >= gioMoc)),
+                })
+                .Where(b => b.SoSlotTrong > 0)
+                .OrderBy(b => b.HoTenBacSi)
+                .ToListAsync();
+
+        // Trả kèm maChuyenKhoa + ngay để frontend đối chiếu response với chuyên khoa đang chọn.
+        return Json(new
+        {
+            maChuyenKhoa,
+            ngay = ngayKham.ToString("yyyy-MM-dd"),
+            bacSis,
+        });
+    }
+
+    private sealed class BacSiSlotDto
+    {
+        public int MaBacSi { get; set; }
+        public string HoTenBacSi { get; set; } = "";
+        public string? HocVi { get; set; }
+        public int SoSlotTrong { get; set; }
     }
 
     // ─── AJAX: Lấy lưới khung giờ theo Bác sĩ + Ngày ──────────────────────
     [HttpGet]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> LayKhungGio(int maBacSi, string ngay)
     {
         if (!DateOnly.TryParse(ngay, out var ngayKham))
             return BadRequest();
 
-        var ca = await _db.CaTrucs
+        // Lấy TẤT CẢ ca trực đang mở khám của bác sĩ trong ngày (Sáng/Chiều/Tối).
+        var cas = await _db.CaTrucs
             .Include(c => c.BacSi).ThenInclude(b => b.ChuyenKhoa)
             .Include(c => c.PhongKham)
             .Include(c => c.KhungGios)
-            .Where(c => c.MaBacSi == maBacSi && c.NgayTruc == ngayKham)
-            .FirstOrDefaultAsync();
+            .Where(c => c.MaBacSi == maBacSi && c.NgayTruc == ngayKham && c.TrangThaiCa == "MoKham")
+            .OrderBy(c => c.GioBatDauCa)
+            .ToListAsync();
 
-        if (ca == null) return Json(null);
+        if (cas.Count == 0) return Json(null);
+
+        var bs = cas[0].BacSi;
+        var moc = DateTime.Now.AddMinutes(30);
+
+        var slots = cas
+            .SelectMany(c => c.KhungGios)
+            .Where(k => k.LoaiKhungGio == "DatHen")
+            .OrderBy(k => k.GioBatDau)
+            .Select(k => new SlotVM
+            {
+                MaKhungGio = k.MaKhungGio,
+                GioBatDau  = k.GioBatDau,
+                GioKetThuc = k.GioKetThuc,
+                // Slot còn trống nhưng đã quá hạn đặt (< 30 phút) → hiển thị khóa, không cho bấm.
+                TrangThai  = (k.TrangThai == "ConTrong" &&
+                              ngayKham.ToDateTime(k.GioBatDau) < moc)
+                                ? "QuaGio" : k.TrangThai,
+                LoaiKhungGio = k.LoaiKhungGio,
+                PhienBanDongBase64 = k.PhienBanDong == null
+                    ? null : Convert.ToBase64String(k.PhienBanDong),
+            })
+            .ToList();
 
         var vm = new LuoiKhungGioVM
         {
-            MaBacSi       = ca.MaBacSi,
-            HoTenBacSi    = ca.BacSi.HoTenBacSi,
-            HocVi         = ca.BacSi.HocVi,
-            TenChuyenKhoa = ca.BacSi.ChuyenKhoa?.TenChuyenKhoa ?? "",
-            TenPhong      = ca.PhongKham.TenPhong,
+            MaBacSi       = bs.MaBacSi,
+            MaChuyenKhoa  = bs.MaChuyenKhoa,
+            HoTenBacSi    = bs.HoTenBacSi,
+            HocVi         = bs.HocVi,
+            TenChuyenKhoa = bs.ChuyenKhoa?.TenChuyenKhoa ?? "",
+            TenPhong      = string.Join(", ", cas.Select(c => c.PhongKham.TenPhong).Distinct()),
             NgayKham      = ngayKham,
-            Slots = ca.KhungGios
-                .Where(k => k.LoaiKhungGio == "DatHen")
-                .OrderBy(k => k.GioBatDau)
-                .Select(k => new SlotVM
-                {
-                    MaKhungGio         = k.MaKhungGio,
-                    GioBatDau          = k.GioBatDau,
-                    GioKetThuc         = k.GioKetThuc,
-                    TrangThai          = k.TrangThai,
-                    LoaiKhungGio       = k.LoaiKhungGio,
-                    PhienBanDongBase64 = k.PhienBanDong == null
-                        ? null : Convert.ToBase64String(k.PhienBanDong),
-                })
-                .ToList(),
+            Slots         = slots,
         };
 
         return Json(vm);
@@ -147,6 +188,9 @@ public class DatLichController : Controller
             GioKetThuc   = kg.GioKetThuc,
             GuiNhacLich  = true,
         };
+
+        // Điền sẵn SĐT (từ TaiKhoan) và Email (từ BenhNhan cùng SĐT); KHÔNG điền họ tên.
+        await DienSanThongTinLienLacAsync(vm);
 
         ViewData["Title"] = "Xác nhận đặt lịch";
         return View(vm);
@@ -239,6 +283,7 @@ public class DatLichController : Controller
             LyDoKham           = phieu.LyDoKhamSoBo,
             ThoiGianTao        = phieu.ThoiGianTaoPhieu,
             CoCanhBao          = phieu.BenhNhan.CoCanhBao,
+            QrCodeBase64       = QrCodeHelper.GeneratePngDataUri(BuildPhieuHenQrUrl(phieu.MaDatHen)),
         };
 
         ViewData["Title"] = $"Phiếu hẹn {phieu.MaDatHen}";
@@ -272,14 +317,34 @@ public class DatLichController : Controller
 
         if (string.IsNullOrWhiteSpace(q))
         {
-            // Nếu đã đăng nhập → hiển thị lịch của tài khoản
-            if (User.Identity!.IsAuthenticated)
+            // Nếu đã đăng nhập → lấy SĐT từ TaiKhoan điền sẵn vào ô tra cứu và tải danh sách phiếu theo SĐT đó
+            if (User.Identity?.IsAuthenticated == true)
             {
-                int maTaiKhoan = int.Parse(
-                    User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-                var cacPhieu = await LayDanhSachPhieuAsync(
-                    p => p.MaNguoiTao == maTaiKhoan);
-                vm.DanhSachPhieu = cacPhieu;
+                TaiKhoan? tk = null;
+                if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var maTaiKhoan))
+                {
+                    tk = await _db.TaiKhoans.AsNoTracking()
+                        .FirstOrDefaultAsync(t => t.MaTaiKhoan == maTaiKhoan);
+                }
+                if (tk == null && !string.IsNullOrEmpty(User.Identity.Name))
+                {
+                    var ten = User.Identity.Name;
+                    tk = await _db.TaiKhoans.AsNoTracking()
+                        .FirstOrDefaultAsync(t => t.TenTaiKhoan == ten);
+                }
+
+                var sdt = tk?.SoDienThoai?.Trim();
+                if (!string.IsNullOrEmpty(sdt))
+                {
+                    vm.TuKhoa = sdt;
+                    vm.DanhSachPhieu = await LayDanhSachPhieuAsync(
+                        p => p.BenhNhan.SoDienThoai == sdt);
+                }
+                else if (tk != null)
+                {
+                    vm.DanhSachPhieu = await LayDanhSachPhieuAsync(
+                        p => p.MaNguoiTao == tk.MaTaiKhoan);
+                }
             }
             return View(vm);
         }
@@ -320,10 +385,46 @@ public class DatLichController : Controller
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
+    private string BuildPhieuHenQrUrl(string maDatHen)
+    {
+        var host = Request.Host.HasValue ? Request.Host.Value : "localhost";
+        var scheme = string.IsNullOrWhiteSpace(Request.Scheme) ? "https" : Request.Scheme;
+        return $"{scheme}://{host}/DatLich/PhieuHen?maDatHen={Uri.EscapeDataString(maDatHen)}";
+    }
+
     private static string AnPhanSoDienThoai(string sdt)
     {
         if (sdt.Length < 7) return sdt;
         return sdt[..3] + "***" + sdt[^3..];
+    }
+
+    /// <summary>
+    /// Lấy SĐT từ tài khoản đang đăng nhập và Email từ bản ghi BenhNhan trùng SĐT (nếu có)
+    /// để điền sẵn vào form xác nhận. Người dùng vẫn chỉnh sửa được.
+    /// </summary>
+    private async Task DienSanThongTinLienLacAsync(XacNhanDatLichVM vm)
+    {
+        TaiKhoan? tk = null;
+        if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var maTaiKhoan))
+        {
+            tk = await _db.TaiKhoans.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.MaTaiKhoan == maTaiKhoan);
+        }
+        if (tk == null && !string.IsNullOrEmpty(User.Identity?.Name))
+        {
+            var ten = User.Identity!.Name;
+            tk = await _db.TaiKhoans.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.TenTaiKhoan == ten);
+        }
+
+        var sdt = tk?.SoDienThoai?.Trim();
+        if (string.IsNullOrEmpty(sdt)) return;
+
+        vm.SoDienThoai = sdt;
+        vm.Email = await _db.BenhNhans.AsNoTracking()
+            .Where(b => b.SoDienThoai == sdt)
+            .Select(b => b.Email)
+            .FirstOrDefaultAsync();
     }
 
     private async Task NapLaiThongTinSlot(XacNhanDatLichVM vm)
@@ -401,6 +502,7 @@ public class DatLichController : Controller
                 CoTheHuy          = loiHuy == null,
                 LyDoKhongTheHuy   = loiHuy,
                 MaPhong           = p.KhungGio.CaTruc.MaPhong,
+                QrCodeBase64      = QrCodeHelper.GeneratePngDataUri(BuildPhieuHenQrUrl(p.MaDatHen)),
             });
         }
         return result;
