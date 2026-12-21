@@ -591,7 +591,7 @@ html, body {
   box-shadow: var(--shadow-card);
   display: grid;
   grid-template-rows: auto 1fr auto;
-  padding: var(--space-md) 0;
+  padding: 0 0 var(--space-md);
   scrollbar-width: thin;
   scrollbar-color: var(--color-rule) transparent;
 }
@@ -599,7 +599,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-md) var(--space-md);
+  min-height: 72px;
+  padding: 0 var(--space-md);
   border-bottom: 1px solid var(--color-rule);
   margin-bottom: var(--space-sm);
 }
@@ -733,8 +734,8 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  min-height: 56px;
-  padding: 0 var(--space-lg);
+  min-height: 72px;
+  padding: 12px var(--space-lg);
   border-bottom: 1px solid var(--color-rule);
   background: #ffffff;
   box-shadow: var(--shadow-card);
@@ -1896,4 +1897,114 @@ input[type="password"]::-ms-clear { display: none; }
   .portal-two-col {
     grid-template-columns: 1fr !important;
   }
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   PORTAL TOPBAR: NGÀY + ĐỒNG HỒ ODOMETER TÔNG TRẮNG
+══════════════════════════════════════════════════════════ */
+.portal-datetime {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.portal-date {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #334155;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.portal-datetime__sep {
+  width: 1px;
+  height: 22px;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.modern-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-family: var(--font-outlier, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+}
+.clock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.clock-colon {
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1;
+  color: #94a3b8;
+  padding-inline: 1px;
+}
+
+.clock-digit {
+  position: relative;
+  overflow: hidden;
+  --digit-h: 38px;
+  width: 28px;
+  height: var(--digit-h);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: var(--digit-h);
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+.clock-reel {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.clock-reel.no-anim {
+  transition: none !important;
+}
+.clock-reel > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--digit-h);
+  flex-shrink: 0;
+}
+
+@media (max-width: 575px) {
+  .portal-topbar { min-height: 58px; gap: 6px; padding: 8px 10px; }
+  .portal-topbar__breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .portal-datetime { gap: 6px; }
+  .portal-date { font-size: 0.75rem; }
+  .portal-datetime__sep { height: 15px; }
+  .modern-clock { padding: 3px 5px; gap: 2px; border-radius: 7px; }
+  .clock-group { gap: 2px; }
+  .clock-colon { font-size: 13px; padding-inline: 0; }
+  .clock-digit { --digit-h: 28px; width: 20px; font-size: 15px; border-radius: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-reel { transition: none !important; }
+}
+
+
+/* Hàng bệnh nhân chưa xác nhận (ChoXacNhan) trên màn hình Bác sĩ */
+.row--cho-xac-nhan td {
+  background: #f8fafc;
+  opacity: 0.45;
+}
+.row--cho-xac-nhan td:last-child {
+  opacity: 0.78;
 }

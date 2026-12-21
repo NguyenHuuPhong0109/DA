@@ -156,8 +156,40 @@
             }
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:var(--space-sm)">
-          <span class="text-sm text-muted fig">@DateTime.Now.ToString("dd/MM/yyyy")</span>
+        @{
+          var _srvNow = DateTime.Now;
+          var _digits = _srvNow.ToString("HHmmss");
+          var _units  = new[] { "h1", "h2", "m1", "m2", "s1", "s2" };
+        }
+        <div class="portal-datetime"
+             data-server-time="@_srvNow.ToString("yyyy-MM-ddTHH:mm:ss")"
+             aria-label="Ngày giờ hệ thống">
+          <span class="portal-date font-mono" id="portalDate">@_srvNow.ToString("dd/MM/yyyy")</span>
+          <span class="portal-datetime__sep" aria-hidden="true"></span>
+          <div class="modern-clock" aria-hidden="true">
+            @for (int g = 0; g < 3; g++)
+            {
+              if (g > 0)
+              {
+                <span class="clock-colon">:</span>
+              }
+              <div class="clock-group">
+                @for (int j = 0; j < 2; j++)
+                {
+                  int idx = g * 2 + j;
+                  char d = _digits[idx];
+                  <div class="clock-digit" data-unit="@_units[idx]" data-val="@d">
+                    <div class="clock-reel">
+                      @for (int k = 0; k <= 10; k++)
+                      {
+                        <span>@(k % 10)</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
         </div>
       </header>
 
@@ -209,6 +241,7 @@
     if (_portalBackdrop)  _portalBackdrop.addEventListener('click', _closeMobileSidebar);
   </script>
   <script src="~/js/password-hold-toggle.js" asp-append-version="true"></script>
+  <script src="~/js/portal-clock.js" asp-append-version="true"></script>
   @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

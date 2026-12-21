@@ -322,7 +322,14 @@ input[type=range].bt-slider {
         <h2 class="section-heading">Danh sách bệnh nhân theo ca trực hôm nay</h2>
         @foreach (var ca in Model.CaTrucsHomNay)
         {
-            var caLabel = ca.CaLamViec switch { "Sang" => "Ca sáng", "Chieu" => "Ca chiều", "Toi" => "Ca tối", _ => ca.CaLamViec };
+            var caLabel = ca.CaLamViec switch {
+                "Sang"     => "Ca sáng",
+                "Chieu"    => "Ca chiều",
+                "Toi"      => "Ca tối",
+                "Dem"      => "Ca đêm",
+                "RangSang" => "Ca rạng sáng",
+                _          => ca.CaLamViec
+            };
             <div class="ca-section" style="margin-bottom:var(--space-lg)">
                 <div class="ca-section__header">
                     <div>
@@ -344,7 +351,7 @@ input[type=range].bt-slider {
                             <thead>
                                 <tr>
                                     <th>STT</th><th>Mã đặt hẹn</th><th>Họ tên</th>
-                                    <th>Giờ hẹn</th><th>Lý do</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th>
+                                    <th>Giờ hẹn</th><th>Lý do</th><th>Trạng thái</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -352,41 +359,29 @@ input[type=range].bt-slider {
                                 {
                                     var sttStr = bn.SoThuTu.HasValue ? $"Mã số {bn.SoThuTu}" : "—";
                                     var bc = bn.TrangThaiHen switch {
-                                        "ChoXacNhan" => "badge--cho-xac-nhan", "DaXacNhan" => "badge--da-xac-nhan",
+                                        "ChoXacNhan" => "badge--cho-xac-nhan",
                                         "DaCheckIn"  => "badge--da-check-in",  "DaKham"    => "badge--da-kham",
                                         "DaHuy"      => "badge--da-huy",       "VangHen"   => "badge--vang-hen",
                                         _ => ""
                                     };
                                     var tt = bn.TrangThaiHen switch {
-                                        "ChoXacNhan" => "Chờ xác nhận", "DaXacNhan" => "Đã xác nhận",
+                                        "ChoXacNhan" => "Chờ xác nhận",
                                         "DaCheckIn"  => "Đã check-in",  "DaKham"    => "Đã khám",
                                         "DaHuy"      => "Đã hủy",       "VangHen"   => "Vắng hẹn", _ => bn.TrangThaiHen
                                     };
-                                    <tr @(bn.CoCanhBao ? "class=\"row--canh-bao\"" : "")>
+                                    <tr class="@(bn.TrangThaiHen == "ChoXacNhan" ? "row--cho-xac-nhan" : "")">
                                         <td><span class="font-mono">@sttStr</span></td>
                                         <td><span class="font-mono booking-code">@bn.MaDatHen</span></td>
-                                        <td>
-                                            <strong>@bn.TenBenhNhan</strong>
-                                            @if (bn.CoCanhBao)
-                                            {
-                                                <span class="badge badge--canh-bao" title="Vắng hẹn nhiều lần" style="margin-left:4px">&#9888; Cảnh báo</span>
-                                            }
-                                        </td>
+                                        <td><strong>@bn.TenBenhNhan</strong></td>
                                         <td class="font-mono">@bn.GioBatDau.ToString(@"HH\:mm")</td>
                                         <td style="max-width:180px;font-size:var(--text-xs);color:var(--color-muted)">
                                             @(string.IsNullOrEmpty(bn.LyDoKhamSoBo) ? "—" : bn.LyDoKhamSoBo)
                                         </td>
-                                        <td><span class="badge @bc">@tt</span></td>
-                                        <td style="text-align:right">
-                                            @if (bn.TrangThaiHen == "ChoXacNhan")
+                                        <td>
+                                            @if (bn.TrangThaiHen != "DaXacNhan")
                                             {
-                                                <form method="post" action="/BacSi/XacNhanPhieu" style="display:inline;margin:0">
-                                                    @Html.AntiForgeryToken()
-                                                    <input type="hidden" name="maPhieuHen" value="@bn.MaPhieuHen" />
-                                                    <button type="submit" class="btn btn-sm btn-success">Xác nhận</button>
-                                                </form>
+                                                <span class="badge @bc">@tt</span>
                                             }
-                                            else { <span style="color:var(--color-muted)">—</span> }
                                         </td>
                                     </tr>
                                 }
