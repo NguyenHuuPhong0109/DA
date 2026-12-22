@@ -348,15 +348,11 @@ function renderSlots(slots, grid) {
         const disabled = s.trangThai !== 'ConTrong';
         const btn = document.createElement('button');
         btn.type = 'button';
-        let css = 'slot--trong', label = '';
+        btn.className = disabled ? 'slot-btn is-unavailable' : 'slot-btn';
         if (disabled) {
-            if (s.trangThai === 'DaDat') { css = 'slot--da-dat is-taken'; label = 'Đã đặt'; }
-            else if (s.trangThai === 'QuaGio') { css = 'slot--tam-khoa is-locked'; label = 'Quá giờ'; }
-            else { css = 'slot--tam-khoa is-locked'; label = 'Tạm khóa'; }
             btn.disabled = true;
             btn.setAttribute('aria-disabled', 'true');
         }
-        btn.className = 'slot-btn ' + css;
         btn.dataset.id = String(s.maKhungGio);
         btn.dataset.phienBan = s.phienBanDongBase64 || '';
 
@@ -364,13 +360,6 @@ function renderSlots(slots, grid) {
         time.className = 'slot-btn__time font-mono';
         time.textContent = `${s.gioBatDau.substring(0, 5)} – ${s.gioKetThuc.substring(0, 5)}`;
         btn.appendChild(time);
-        if (label) {
-            const st = document.createElement('span');
-            st.className = 'slot-btn__status font-mono';
-            st.style.cssText = 'font-size:0.6875rem;margin-top:2px';
-            st.textContent = label;
-            btn.appendChild(st);
-        }
         grid.appendChild(btn);
     }
 }

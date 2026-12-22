@@ -1,8 +1,10 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using DACN_HTQL.Data;
+using DACN_HTQL.Hubs;
 using DACN_HTQL.Models.ViewModels;
 using DACN_HTQL.Services;
 
@@ -13,12 +15,17 @@ public class BacSiController : Controller
 {
     private readonly ClinicDbContext _db;
     private readonly HangDoiService  _hangDoi;
+    private readonly IHubContext<ClinicRealtimeHub>? _hub;
 
-    public BacSiController(ClinicDbContext db, HangDoiService hangDoi)
+    public BacSiController(ClinicDbContext db, HangDoiService hangDoi, IHubContext<ClinicRealtimeHub>? hub = null)
     {
         _db      = db;
         _hangDoi = hangDoi;
+        _hub     = hub;
     }
+
+    private Task NotifyChangedAsync() =>
+        _hub != null ? _hub.Clients.All.SendAsync("ClinicDataChanged") : Task.CompletedTask;
 
     private static string AnSdt(string sdt) =>
         sdt.Length < 7 ? sdt : sdt[..3] + "***" + sdt[^3..];
@@ -155,7 +162,10 @@ public class BacSiController : Controller
         var result = await _hangDoi.GoiSoTiepTheoAsync(maPhong);
         if (result == null)
             return Json(new { ok = false, message = "Không còn bệnh nhân nào đang chờ." });
+        if (!string.IsNullOrEmpty(result.ErrorMessage))
+            return Json(new { ok = false, message = result.ErrorMessage });
 
+        await NotifyChangedAsync();
         return Json(new
         {
             ok             = true,
@@ -182,6 +192,7 @@ public class BacSiController : Controller
         if (result == null)
             return Json(new { ok = false, message = "Đã gọi đủ 3 lần. Vui lòng chọn Qua lượt." });
 
+        await NotifyChangedAsync();
         return Json(new
         {
             ok             = true,
@@ -206,11 +217,14 @@ public class BacSiController : Controller
     {
         var p = await _db.PhieuSoThuTus.Include(x => x.PhieuDatHen)
             .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
-        if (p == null) return Json(new { ok = false });
+        if (p == null) return Json(new { ok = false, message = "Phiếu không tồn tại." });
+        if (p.TrangThaiPhieu != "DangGoi")
+            return Json(new { ok = false, message = "Chỉ có thể bắt đầu khám khi bệnh nhân đang được gọi." });
 
         p.TrangThaiPhieu     = "DangKham";
         p.ThoiGianBatDauKham = DateTime.Now;
         await _db.SaveChangesAsync();
+        await NotifyChangedAsync();
         return Json(new { ok = true, trangThaiPhieu = p.TrangThaiPhieu });
     }
 
@@ -223,13 +237,16 @@ public class BacSiController : Controller
     {
         var p = await _db.PhieuSoThuTus.Include(x => x.PhieuDatHen)
             .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
-        if (p == null) return Json(new { ok = false });
+        if (p == null) return Json(new { ok = false, message = "Phiếu không tồn tại." });
+        if (p.TrangThaiPhieu != "DangKham")
+            return Json(new { ok = false, message = "Chỉ có thể hoàn tất khi bệnh nhân đang trong phòng khám." });
 
         p.TrangThaiPhieu  = "HoanTat";
         p.ThoiGianHoanTat = DateTime.Now;
         if (p.PhieuDatHen != null)
             p.PhieuDatHen.TrangThaiHen = "DaKham";
         await _db.SaveChangesAsync();
+        await NotifyChangedAsync();
         return Json(new { ok = true, trangThaiPhieu = p.TrangThaiPhieu });
     }
 
@@ -242,6 +259,7 @@ public class BacSiController : Controller
     {
         var error = await _hangDoi.QuaLuotAsync(maPhieu);
         if (error != null) return Json(new { ok = false, message = error });
+        await NotifyChangedAsync();
         return Json(new { ok = true });
     }
 
@@ -291,9 +309,115 @@ public class BacSiController : Controller
         {
             phieu.TrangThaiHen = "DaXacNhan";
             await _db.SaveChangesAsync();
+            await NotifyChangedAsync();
             TempData["SuccessMessage"] = $"Đã xác nhận phiếu {phieu.MaDatHen}.";
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> TrangThaiRealtime()
+    {
+        int maTaiKhoan = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var bacSi = await _db.BacSis.FirstOrDefaultAsync(b => b.MaTaiKhoan == maTaiKhoan);
+        if (bacSi == null) return Forbid();
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var caTrucs = await _db.CaTrucs
+            .Include(c => c.PhongKham).ThenInclude(pk => pk.ChuyenKhoa)
+            .Where(c => c.MaBacSi == bacSi.MaBacSi && c.NgayTruc == today)
+            .OrderBy(c => c.GioBatDauCa)
+            .ToListAsync();
+
+        var maCaList = caTrucs.Select(c => c.MaCa).ToList();
+        var maPhongList = caTrucs.Select(c => c.MaPhong).Distinct().ToList();
+
+        var phieus = await _db.PhieuDatHens
+            .Include(p => p.BenhNhan)
+            .Include(p => p.KhungGio)
+            .Include(p => p.PhieuSoThuTu)
+            .Where(p => maCaList.Contains(p.KhungGio.MaCa)
+                     && p.TrangThaiHen != "DaHuy"
+                     && p.TrangThaiHen != "VangHen")
+            .ToListAsync();
+
+        var phongs = new List<object>();
+        foreach (var mp in maPhongList)
+        {
+            var pk = caTrucs.First(c => c.MaPhong == mp).PhongKham;
+            var dsRaw = await _db.PhieuSoThuTus
+                .Include(p => p.BenhNhan)
+                .Where(p => p.MaPhong == mp
+                         && p.NgayCapSo == today
+                         && p.TrangThaiPhieu != "HoanTat"
+                         && p.TrangThaiPhieu != "QuaLuot")
+                .ToListAsync();
+
+            var ds = HangDoiService.SapXepHangDoi(dsRaw);
+            var dg = ds.FirstOrDefault(p => p.TrangThaiPhieu == "DangGoi");
+            var dk = ds.FirstOrDefault(p => p.TrangThaiPhieu == "DangKham");
+
+            phongs.Add(new
+            {
+                maPhong = mp,
+                tenPhong = pk.TenPhong,
+                tenChuyenKhoa = pk.ChuyenKhoa?.TenChuyenKhoa ?? "",
+                choCount = ds.Count(p => p.TrangThaiPhieu == "DangCho"),
+                dangGoi = dg == null ? null : new
+                {
+                    maPhieu = dg.MaPhieu,
+                    soThuTu = HangDoiService.FormatSoThuTu(dg),
+                    tenBenhNhan = dg.BenhNhan?.TenBenhNhan ?? "",
+                    soLanGoi = dg.SoLanGoi
+                },
+                dangKham = dk == null ? null : new
+                {
+                    maPhieu = dk.MaPhieu,
+                    soThuTu = HangDoiService.FormatSoThuTu(dk),
+                    tenBenhNhan = dk.BenhNhan?.TenBenhNhan ?? ""
+                },
+                hangDoi = ds.Select(p => new
+                {
+                    maPhieu = p.MaPhieu,
+                    soThuTu = HangDoiService.FormatSoThuTu(p),
+                    tenBenhNhan = p.BenhNhan?.TenBenhNhan ?? "",
+                    trangThaiPhieu = p.TrangThaiPhieu,
+                    gioHen = p.GioHen?.ToString(@"HH\:mm"),
+                    mucUuTien = p.MucUuTien
+                }).ToList()
+            });
+        }
+
+        var caCoBenhNhan = caTrucs
+            .Select(ca => new
+            {
+                gioBatDauCa = ca.GioBatDauCa.ToString(@"HH\:mm"),
+                gioKetThucCa = ca.GioKetThucCa.ToString(@"HH\:mm"),
+                tenPhong = ca.PhongKham.TenPhong,
+                benhNhans = phieus
+                    .Where(p => p.KhungGio.MaCa == ca.MaCa)
+                    .OrderBy(p => p.KhungGio.GioBatDau)
+                    .Select(p => new
+                    {
+                        soThuTu = p.PhieuSoThuTu?.SoThuTu,
+                        maDatHen = p.MaDatHen,
+                        tenBenhNhan = p.BenhNhan.TenBenhNhan,
+                        gioBatDau = p.KhungGio.GioBatDau.ToString(@"HH\:mm"),
+                        lyDoKhamSoBo = p.LyDoKhamSoBo ?? "",
+                        trangThaiHen = p.TrangThaiHen
+                    }).ToList()
+            })
+            .Where(c => c.benhNhans.Count > 0)
+            .ToList();
+
+        return Json(new
+        {
+            tongBenhNhan = phieus.Count,
+            soChoXacNhan = phieus.Count(p => p.TrangThaiHen == "ChoXacNhan"),
+            soDaKham = phieus.Count(p => p.TrangThaiHen == "DaKham"),
+            phongs,
+            caTrucs = caCoBenhNhan
+        });
     }
 
     // ══════════════════════════════════════════════════════════════

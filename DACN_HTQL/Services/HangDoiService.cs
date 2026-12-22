@@ -201,6 +201,19 @@ public class HangDoiService
         var today = DateOnly.FromDateTime(DateTime.Today);
         var now   = mockGioHienTai ?? TimeOnly.FromDateTime(DateTime.Now);
 
+        bool dangBan = await _db.PhieuSoThuTus.AnyAsync(p =>
+            p.MaPhong == maPhong &&
+            p.NgayCapSo == today &&
+            (p.TrangThaiPhieu == "DangGoi" || p.TrangThaiPhieu == "DangKham"));
+
+        if (dangBan)
+        {
+            return new GoiSoResultDto
+            {
+                ErrorMessage = "Phòng đang có bệnh nhân đang gọi hoặc đang khám, vui lòng hoàn tất trước khi gọi số tiếp theo."
+            };
+        }
+
         // Láº¥y toĂ n bá»™ phiáº¿u DangCho cá»§a phĂ²ng hĂ´m nay
         var dangCho = await _db.PhieuSoThuTus
             .Include(p => p.BenhNhan)
@@ -324,6 +337,9 @@ public class HangDoiService
             .FirstOrDefaultAsync(p => p.MaPhieu == maPhieu);
 
         if (phieu == null) return "Phiáº¿u khĂ´ng tá»“n táº¡i.";
+
+        if (phieu.TrangThaiPhieu != "DangGoi")
+            return "Chỉ có thể qua lượt bệnh nhân đang được gọi.";
 
         phieu.TrangThaiPhieu = "QuaLuot";
 
@@ -486,7 +502,7 @@ public class GoiSoResultDto
     public string TenChuyenKhoa  { get; set; } = "";
     public int    SoLanGoi       { get; set; }
     public string TrangThaiPhieu { get; set; } = "";
-    // Computed
+    public string? ErrorMessage  { get; set; }
     public string MaSoThuTu => SoThuTu.ToString();
 }
 

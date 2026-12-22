@@ -2,12 +2,14 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using DACN_HTQL.Data;
+using DACN_HTQL.Hubs;
 using DACN_HTQL.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 bool isReseed = args.Contains("--reseed", StringComparer.OrdinalIgnoreCase);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
 builder.Services.AddHttpClient();
 
 // Cấu hình Forwarded Headers hỗ trợ Reverse Proxy (Cloudflare Tunnel, IIS / MonsterASP.NET)
@@ -87,6 +89,8 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapHub<ClinicRealtimeHub>("/hubs/clinic");
 
 app.MapControllerRoute(
     name: "default",

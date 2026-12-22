@@ -115,9 +115,6 @@
 
 /* ── Hàng đặt trước trong bảng Lễ tân có cảnh báo ────────────────── */
 tr.row--canh-bao td { background: #FEF2F2; }
-tr.row--canh-bao td:first-child {
-  border-left: 3px solid #D63939;
-}
 
 /* ── Tabler Light Mode Tabs & Nav ────────────────────────────────── */
 .nav-tabs {

@@ -954,6 +954,76 @@ public static class DbInitializer
             roomIdx++;
         }
 
+        var minUpcomingTime = TimeOnly.FromDateTime(now.AddMinutes(30));
+        var bn1Rooms = new[] { p1.MaPhong, p2.MaPhong };
+        foreach (var maPhong in bn1Rooms)
+        {
+            var upcomingSlot = denseKhungGios
+                .Where(k => k.CaTruc.NgayTruc == today
+                         && k.CaTruc.MaPhong == maPhong
+                         && k.LoaiKhungGio == "DatHen"
+                         && k.TrangThai == "ConTrong"
+                         && k.GioBatDau >= minUpcomingTime)
+                .OrderBy(k => k.GioBatDau)
+                .FirstOrDefault();
+
+            if (upcomingSlot != null)
+            {
+                upcomingSlot.TrangThai = "DaDat";
+                bookingGlobalSeq++;
+                todayPhieuHenList.Add(new PhieuDatHen
+                {
+                    MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
+                    KenhDatLich      = "Online",
+                    LyDoKhamSoBo     = "Khám chuyên khoa theo lịch hẹn trực tuyến",
+                    ThoiGianTaoPhieu = now.AddHours(-2),
+                    GuiNhacLich      = true,
+                    TrangThaiHen     = "DaXacNhan",
+                    MaBenhNhan       = bn1.MaBenhNhan,
+                    MaNguoiTao       = tkBn1.MaTaiKhoan,
+                    MaKhungGio       = upcomingSlot.MaKhungGio
+                });
+            }
+        }
+
+        var lateFrom = TimeOnly.FromDateTime(now.AddMinutes(-28));
+        var lateTo   = TimeOnly.FromDateTime(now.AddMinutes(-16));
+        if (lateFrom < lateTo)
+        {
+            var lateCheckInSlot = denseKhungGios
+                .Where(k => k.CaTruc.NgayTruc == today
+                         && k.LoaiKhungGio == "DatHen"
+                         && k.TrangThai == "ConTrong"
+                         && k.GioBatDau >= lateFrom
+                         && k.GioBatDau <= lateTo)
+                .OrderBy(k => k.CaTruc.MaPhong)
+                .ThenBy(k => k.GioBatDau)
+                .FirstOrDefault();
+
+            if (lateCheckInSlot != null)
+            {
+                var bnLate = allBn.FirstOrDefault(b => !bookedPatientPerDay.Contains((b.MaBenhNhan, today)) && b.SoLanVangHen == 0);
+                if (bnLate != null)
+                {
+                    lateCheckInSlot.TrangThai = "DaDat";
+                    bookingGlobalSeq++;
+                    todayPhieuHenList.Add(new PhieuDatHen
+                    {
+                        MaDatHen         = $"BK{today:yyMMdd}-{bookingGlobalSeq:D4}",
+                        KenhDatLich      = "Online",
+                        LyDoKhamSoBo     = "Khám tổng quát (test check-in trễ hạn 16-30 phút)",
+                        ThoiGianTaoPhieu = now.AddHours(-3),
+                        GuiNhacLich      = true,
+                        TrangThaiHen     = "DaXacNhan",
+                        MaBenhNhan       = bnLate.MaBenhNhan,
+                        MaNguoiTao       = adminUser.MaTaiKhoan,
+                        MaKhungGio       = lateCheckInSlot.MaKhungGio
+                    });
+                    bookedPatientPerDay.Add((bnLate.MaBenhNhan, today));
+                }
+            }
+        }
+
         db.PhieuDatHens.AddRange(todayPhieuHenList);
         await db.SaveChangesAsync();
 

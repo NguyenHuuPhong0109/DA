@@ -1,6 +1,8 @@
-﻿using Microsoft.Extensions.Hosting;
+﻿using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
+using DACN_HTQL.Hubs;
 
 namespace DACN_HTQL.Services;
 
@@ -31,6 +33,12 @@ public class VangHenBackgroundService : BackgroundService
                 var vangHenService = scope.ServiceProvider.GetRequiredService<VangHenService>();
 
                 var (soVangHen, soNhacLich) = await vangHenService.QuetVaXuLyAsync(stoppingToken);
+
+                if (soVangHen > 0)
+                {
+                    var hub = scope.ServiceProvider.GetRequiredService<IHubContext<ClinicRealtimeHub>>();
+                    await hub.Clients.All.SendAsync("ClinicDataChanged", stoppingToken);
+                }
 
                 if (soVangHen > 0 || soNhacLich > 0)
                 {

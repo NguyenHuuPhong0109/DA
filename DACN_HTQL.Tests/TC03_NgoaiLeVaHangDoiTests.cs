@@ -668,6 +668,12 @@ public class TC03_NgoaiLeVaHangDoiTests
             Assert.Equal("L", call1.Prefix);
             Assert.Equal("DatTruocTre", call1.LoaiKhach);
 
+            var blockedCall = await hangDoiService.GoiSoTiepTheoAsync(testPhong.MaPhong);
+            Assert.NotNull(blockedCall);
+            Assert.False(string.IsNullOrEmpty(blockedCall.ErrorMessage));
+
+            await hangDoiService.QuaLuotAsync(call1.MaPhieu);
+
             var call2 = await hangDoiService.GoiSoTiepTheoAsync(testPhong.MaPhong);
             Assert.NotNull(call2);
             Assert.Equal(phieuW.MaPhieu, call2.MaPhieu);

@@ -1,9 +1,11 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using DACN_HTQL.Data;
 using DACN_HTQL.Helpers;
+using DACN_HTQL.Hubs;
 using DACN_HTQL.Models.Entities;
 using DACN_HTQL.Models.ViewModels;
 using DACN_HTQL.Services;
@@ -14,11 +16,13 @@ public class DatLichController : Controller
 {
     private readonly ClinicDbContext _db;
     private readonly DatLichService _datLichSvc;
+    private readonly IHubContext<ClinicRealtimeHub>? _hub;
 
-    public DatLichController(ClinicDbContext db, DatLichService datLichSvc)
+    public DatLichController(ClinicDbContext db, DatLichService datLichSvc, IHubContext<ClinicRealtimeHub>? hub = null)
     {
-        _db        = db;
+        _db         = db;
         _datLichSvc = datLichSvc;
+        _hub        = hub;
     }
 
     // ─── Trang chính đặt lịch ───────────────────────────────────────────────
@@ -246,7 +250,9 @@ public class DatLichController : Controller
             return View(vm);
         }
 
-        // Thành công → chuyển sang trang phiếu hẹn
+        if (_hub != null)
+            await _hub.Clients.All.SendAsync("ClinicDataChanged");
+
         return RedirectToAction(nameof(PhieuHen),
             new { maDatHen = phieu!.MaDatHen });
     }
@@ -300,7 +306,11 @@ public class DatLichController : Controller
 
         var (ok, loiMsg) = await _datLichSvc.HuyLichAsync(maPhieuHen, maTaiKhoan);
         if (ok)
+        {
+            if (_hub != null)
+                await _hub.Clients.All.SendAsync("ClinicDataChanged");
             TempData["Success"] = "Hủy lịch hẹn thành công.";
+        }
         else
             TempData["Error"] = loiMsg;
 

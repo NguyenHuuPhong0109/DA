@@ -1,8 +1,10 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using DACN_HTQL.Data;
+using DACN_HTQL.Hubs;
 using DACN_HTQL.Models.Entities;
 using DACN_HTQL.Models.ViewModels;
 using DACN_HTQL.Services;
@@ -14,12 +16,17 @@ public class LeTanController : Controller
 {
     private readonly ClinicDbContext _db;
     private readonly HangDoiService  _hangDoi;
+    private readonly IHubContext<ClinicRealtimeHub>? _hub;
 
-    public LeTanController(ClinicDbContext db, HangDoiService hangDoi)
+    public LeTanController(ClinicDbContext db, HangDoiService hangDoi, IHubContext<ClinicRealtimeHub>? hub = null)
     {
         _db      = db;
         _hangDoi = hangDoi;
+        _hub     = hub;
     }
+
+    private Task NotifyChangedAsync() =>
+        _hub != null ? _hub.Clients.All.SendAsync("ClinicDataChanged") : Task.CompletedTask;
 
     // ══════════════════════════════════════════════════════════════
     //  TRANG CHÍNH — Hàng đợi + Check-in nhanh + Chờ xác nhận
@@ -97,7 +104,10 @@ public class LeTanController : Controller
         if (error != null)
             TempData["ErrorMessage"] = error;
         else
+        {
+            await NotifyChangedAsync();
             TempData["SuccessMessage"] = $"Check-in thành công. Số: {HangDoiService.FormatSoThuTu(phieu!)}";
+        }
 
         return RedirectToAction(nameof(Index), new { maPhong });
     }
@@ -116,6 +126,7 @@ public class LeTanController : Controller
         }
 
         var (phieu, isNew) = await _hangDoi.CheckInVangLaiAsync(soDienThoai, maPhong);
+        await NotifyChangedAsync();
         TempData["SuccessMessage"] =
             $"Check-in vãng lai thành công. Số: {HangDoiService.FormatSoThuTu(phieu)}" +
             (isNew ? " (khách mới)" : "");
@@ -326,6 +337,7 @@ public class LeTanController : Controller
         {
             phieu.TrangThaiHen = "DaXacNhan";
             await _db.SaveChangesAsync();
+            await NotifyChangedAsync();
             TempData["SuccessMessage"] = $"Đã xác nhận phiếu {phieu.MaDatHen}.";
         }
 
@@ -343,7 +355,10 @@ public class LeTanController : Controller
         if (error != null)
             TempData["ErrorMessage"] = error;
         else
+        {
+            await NotifyChangedAsync();
             TempData["SuccessMessage"] = "Đã khôi phục bệnh nhân vào hàng chờ (ưu tiên thấp).";
+        }
 
         return RedirectToAction(nameof(Index), new { maPhong });
     }
@@ -361,6 +376,7 @@ public class LeTanController : Controller
             p.TrangThaiPhieu     = "DangKham";
             p.ThoiGianBatDauKham = DateTime.Now;
             await _db.SaveChangesAsync();
+            await NotifyChangedAsync();
         }
         return RedirectToAction(nameof(Index), new { maPhong });
     }
@@ -377,6 +393,7 @@ public class LeTanController : Controller
             if (p.PhieuDatHen != null)
                 p.PhieuDatHen.TrangThaiHen = "DaKham";
             await _db.SaveChangesAsync();
+            await NotifyChangedAsync();
         }
         return RedirectToAction(nameof(Index), new { maPhong });
     }
@@ -385,7 +402,87 @@ public class LeTanController : Controller
     public async Task<IActionResult> QuetQuaHanNgay([FromServices] VangHenService vangHenService, int? maPhong)
     {
         var (soVangHen, soNhacLich) = await vangHenService.QuetVaXuLyAsync();
+        if (soVangHen > 0)
+            await NotifyChangedAsync();
         TempData["SuccessMessage"] = $"Đã quét hệ thống: {soVangHen} phiếu quá hạn chuyển thành Vắng hẹn, {soNhacLich} lịch hẹn ngày mai được gửi nhắc khám.";
         return RedirectToAction(nameof(Index), new { maPhong });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> TrangThaiRealtime(int? maPhong, int? maChuyenKhoa)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var thongKePhong = await _hangDoi.LayThongKePhongChoAsync(maChuyenKhoa ?? 0);
+
+        if (!maPhong.HasValue)
+        {
+            return Json(new
+            {
+                thongKePhong = thongKePhong.Select(p => new
+                {
+                    p.MaPhong,
+                    p.TenPhong,
+                    p.TenChuyenKhoa,
+                    p.SoDangCho,
+                    p.SoDangGoi
+                })
+            });
+        }
+
+        var hangDoiRaw = await _db.PhieuSoThuTus
+            .Include(p => p.BenhNhan)
+            .Where(p => p.MaPhong == maPhong.Value && p.NgayCapSo == today)
+            .ToListAsync();
+
+        var hangDoi = HangDoiService.SapXepHangDoi(hangDoiRaw);
+
+        var choXacNhan = await _db.PhieuDatHens
+            .Include(p => p.BenhNhan)
+            .Include(p => p.KhungGio)
+                .ThenInclude(k => k.CaTruc)
+                    .ThenInclude(c => c.BacSi)
+            .Where(p =>
+                p.TrangThaiHen == "ChoXacNhan" &&
+                p.KhungGio.CaTruc.MaPhong == maPhong.Value &&
+                p.KhungGio.CaTruc.NgayTruc == today)
+            .OrderBy(p => p.KhungGio.GioBatDau)
+            .ToListAsync();
+
+        return Json(new
+        {
+            thongKePhong = thongKePhong.Select(p => new
+            {
+                p.MaPhong,
+                p.TenPhong,
+                p.TenChuyenKhoa,
+                p.SoDangCho,
+                p.SoDangGoi
+            }),
+            soDangCho = hangDoi.Count(h => h.TrangThaiPhieu == "DangCho"),
+            soDangGoi = hangDoi.Count(h => h.TrangThaiPhieu == "DangGoi"),
+            soDangKham = hangDoi.Count(h => h.TrangThaiPhieu == "DangKham"),
+            soHoanTat = hangDoi.Count(h => h.TrangThaiPhieu == "HoanTat"),
+            hangDoi = hangDoi.Select(h => new
+            {
+                h.MaPhieu,
+                soThuTu = HangDoiService.FormatSoThuTu(h),
+                tenBenhNhan = h.BenhNhan?.TenBenhNhan ?? "",
+                coCanhBao = h.BenhNhan?.CoCanhBao ?? false,
+                soLanVangHen = h.BenhNhan?.SoLanVangHen ?? 0,
+                h.MucUuTien,
+                gioHen = h.GioHen?.ToString(@"HH\:mm"),
+                h.TrangThaiPhieu
+            }),
+            choXacNhan = choXacNhan.Select(p => new
+            {
+                p.MaPhieuHen,
+                p.MaDatHen,
+                tenBenhNhan = p.BenhNhan?.TenBenhNhan ?? "",
+                coCanhBao = p.BenhNhan?.CoCanhBao ?? false,
+                soLanVangHen = p.BenhNhan?.SoLanVangHen ?? 0,
+                gioHen = p.KhungGio?.GioBatDau.ToString(@"HH\:mm") ?? "",
+                tenBacSi = p.KhungGio?.CaTruc?.BacSi?.HoTenBacSi ?? ""
+            })
+        });
     }
 }

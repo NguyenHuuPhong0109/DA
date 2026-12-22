@@ -79,27 +79,12 @@ input[type=range].bt-slider {
   background: #ffffff;
   box-shadow: var(--shadow-card);
 }
-.dk-panel__title { font-size: var(--text-md); font-weight: 600; color: var(--color-ink); margin-bottom: var(--space-md); }
-.dk-btn-group { display: grid; gap: var(--space-xs); }
-.dk-btn-group .btn { justify-content: center; }
+.dk-btn-group .btn-dk { width: 100%; }
 
 /* ── Hàng đợi nhỏ ── */
 .hd-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
-.hd-row {
-  display: flex; align-items: center; gap: var(--space-sm); padding: 8px 12px;
-  border-radius: var(--radius-input); font-size: var(--text-sm);
-  background: #ffffff; border: 1px solid var(--color-rule);
-  transition: background var(--dur-micro);
-}
 .hd-row--goi   { background: #E0F2FE; border-color: #BAE6FD; }
 .hd-row--kham  { background: #DCFCE7; border-color: #BBF7D0; }
-.hd-row__num   { font-family: var(--font-outlier); font-weight: 700; min-width: 54px; }
-.hd-row--A .hd-row__num { color: var(--color-primary); }
-.hd-row--W .hd-row__num { color: #0284C7; }
-.hd-row--L .hd-row__num { color: #D97706; }
-.hd-row__ten   { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--color-ink); }
-.hd-row__gio   { font-family: var(--font-outlier); font-size: var(--text-xs);
-  color: var(--color-muted); min-width: 36px; text-align: right; }
 .hd-row__recall { margin-left: auto; }
 .spinner { display: inline-block; width: 16px; height: 16px;
   border: 2px solid var(--color-rule-2); border-top-color: var(--color-primary);
@@ -147,29 +132,23 @@ input[type=range].bt-slider {
 
 @* ── Header bác sĩ ── *@
 <div class="page-header" style="margin-bottom:var(--space-lg)">
-    <div>
-        <h1 class="page-title">
-            @(!string.IsNullOrEmpty(Model.HocVi) ? Model.HocVi + " " : "")@Model.HoTenBacSi
-        </h1>
-        <p class="page-sub font-mono">Ngày khám: @Model.NgayHomNay.ToString("dd/MM/yyyy")</p>
-    </div>
-    <div class="btn-list">
-        <a href="/BacSi/LichSuCa" class="btn btn-sm btn-outline-secondary">Lịch sử ca trực</a>
-    </div>
+    <h1 class="page-title">
+        @(!string.IsNullOrEmpty(Model.HocVi) ? Model.HocVi + " " : "")@Model.HoTenBacSi
+    </h1>
 </div>
 
 @* ── Thống kê ── *@
 <div class="stats-grid" style="margin-bottom:var(--space-lg)">
     <div class="stat-card">
-        <div class="stat-card__value font-mono">@Model.TongBenhNhan</div>
+        <div class="stat-card__value font-mono" id="stat-tong">@Model.TongBenhNhan</div>
         <div class="stat-card__label">Tổng bệnh nhân</div>
     </div>
     <div class="stat-card">
-        <div class="stat-card__value font-mono" style="color:var(--color-warning-dark)">@Model.SoChoXacNhan</div>
+        <div class="stat-card__value font-mono" id="stat-cho" style="color:var(--color-warning-dark)">@Model.SoChoXacNhan</div>
         <div class="stat-card__label">Chờ xác nhận</div>
     </div>
     <div class="stat-card">
-        <div class="stat-card__value font-mono" style="color:var(--color-success)">@Model.SoDaKham</div>
+        <div class="stat-card__value font-mono" id="stat-dakham" style="color:var(--color-success)">@Model.SoDaKham</div>
         <div class="stat-card__label">Đã khám</div>
     </div>
 </div>
@@ -186,122 +165,103 @@ input[type=range].bt-slider {
     var hangDoi  = hangDoiPhong.GetValueOrDefault(maPhong, new());
     var dangGoi  = hangDoi.FirstOrDefault(h => h.TrangThaiPhieu == "DangGoi");
     var dangKham = hangDoi.FirstOrDefault(h => h.TrangThaiPhieu == "DangKham");
+    var choCount = hangDoi.Count(h => h.TrangThaiPhieu == "DangCho");
+    var phongBan = dangGoi != null || dangKham != null;
 
     <section style="margin-bottom:var(--space-2xl)">
         <h2 class="section-heading">
             @tenPhong
-            <span style="font-weight:400;font-size:var(--text-sm);color:var(--color-muted)">
-                · @hangDoi.Count(h => h.TrangThaiPhieu == "DangCho") bệnh nhân đang chờ
+            <span id="wait-count-@maPhong" style="font-weight:400;font-size:var(--text-sm);color:var(--color-muted)">
+                · @choCount bệnh nhân đang chờ
             </span>
         </h2>
 
         <div class="goi-so-panel">
-
-            @* Màn hình số đang gọi *@
             <div class="so-dang-goi @(dangGoi == null ? "so-dang-goi--empty" : "")"
                  id="panel-goiso-@maPhong">
                 <div class="so-dang-goi__label">Đang gọi vào phòng</div>
                 <div class="so-dang-goi__num" id="num-@maPhong">
-                    @(dangGoi != null ? $"Mã số {dangGoi.SoThuTu}" : "—")
+                    @(dangGoi != null ? dangGoi.SoThuTu : "—")
                 </div>
                 <div class="so-dang-goi__ten" id="ten-@maPhong">
                     @(dangGoi?.TenBenhNhan ?? "")
                 </div>
                 <div class="so-dang-goi__phong">@tenPhong</div>
-                @if (dangGoi != null)
-                {
-                    <div class="so-dang-goi__goi" id="goi-lan-@maPhong">
-                        Đã gọi @dangGoi.SoLanGoi/3 lần
-                    </div>
-                }
-                else
-                {
-                    <div class="so-dang-goi__goi" id="goi-lan-@maPhong"></div>
-                }
+                <div class="so-dang-goi__goi" id="goi-lan-@maPhong">
+                    @(dangGoi != null ? $"Đã gọi {dangGoi.SoLanGoi}/3 lần" : "")
+                </div>
 
-                @if (dangKham != null)
-                {
-                    <div style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--color-rule)">
-                        <div class="so-dang-goi__label">Đang trong phòng khám</div>
-                        <div style="font-weight:600;color:var(--color-ink)">Mã số @dangKham.SoThuTu · @dangKham.TenBenhNhan</div>
+                <div id="kham-wrap-@maPhong" style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--color-rule);@(dangKham == null ? "display:none" : "")">
+                    <div class="so-dang-goi__label">Đang trong phòng khám</div>
+                    <div id="kham-info-@maPhong" style="font-weight:600;color:var(--color-ink)">
+                        @(dangKham != null ? $"Mã số {dangKham.SoThuTu} · {dangKham.TenBenhNhan}" : "")
                     </div>
-                }
+                </div>
             </div>
 
-            @* Bảng điều khiển *@
             <div class="dk-panel" id="ctrl-@maPhong"
                  data-ma-phong="@maPhong"
                  data-ten-phong="@tenPhong"
                  data-ma-phieu-goi="@(dangGoi?.MaPhieu ?? 0)"
                  data-so-lan-goi="@(dangGoi?.SoLanGoi ?? 0)">
-                <div class="dk-panel__title">Bảng điều khiển · @tenPhong</div>
                 <div class="dk-btn-group">
+                    <div class="dk-btn-row">
+                        <button type="button" class="btn-dk"
+                                id="btn-goi-@maPhong"
+                                onclick="goiSoTiepTheo(@maPhong)"
+                                @(phongBan || choCount == 0 ? "disabled aria-disabled=\"true\"" : "")>
+                            Gọi số tiếp theo
+                        </button>
 
-                    @* Nút: Gọi số tiếp theo (Primary) *@
-                    <button type="button" class="btn btn-primary"
-                            id="btn-goi-@maPhong"
-                            onclick="goiSoTiepTheo(@maPhong)"
-                            @(dangGoi != null ? "disabled aria-disabled=\"true\"" : "")>
-                        Gọi số tiếp theo
-                    </button>
+                        <button type="button" class="btn-dk"
+                                id="btn-recall-@maPhong"
+                                onclick="goiLai(@maPhong)"
+                                @(dangGoi == null || dangKham != null || dangGoi.SoLanGoi >= 3 ? "disabled aria-disabled=\"true\"" : "")>
+                            Gọi lại (@(dangGoi?.SoLanGoi ?? 0)/3)
+                        </button>
+                    </div>
 
-                    @* Nút: Gọi lại (Recall) (Secondary) *@
-                    <button type="button" class="btn btn-outline-secondary"
-                            id="btn-recall-@maPhong"
-                            onclick="goiLai(@maPhong)"
-                            @(dangGoi == null || dangGoi.SoLanGoi >= 3 ? "disabled aria-disabled=\"true\"" : "")>
-                        Gọi lại (@(dangGoi?.SoLanGoi ?? 0)/3)
-                    </button>
-
-                    @* Nút: Bắt đầu khám (Success) *@
-                    <button type="button" class="btn btn-success"
+                    <button type="button" class="btn-dk"
                             id="btn-kham-@maPhong"
                             onclick="batDauKham(@maPhong)"
-                            @(dangGoi == null ? "disabled aria-disabled=\"true\"" : "")>
+                            @(dangGoi == null || dangKham != null ? "disabled aria-disabled=\"true\"" : "")>
                         Bắt đầu khám
                     </button>
 
-                    @* Nút: Hoàn tất (Outline) *@
-                    <button type="button" class="btn btn-outline-secondary"
+                    <button type="button" class="btn-dk"
                             id="btn-hoanthat-@maPhong"
                             onclick="hoanTat(@maPhong)"
                             @(dangKham == null ? "disabled aria-disabled=\"true\"" : "")>
                         Hoàn tất khám
                     </button>
 
-                    @* Nút: Qua lượt — nổi bật khi đã gọi 3 lần *@
                     <button type="button"
-                            class="btn @(dangGoi?.SoLanGoi >= 3 ? "btn-danger" : "btn-warning")"
+                            class="btn-dk btn-dk--warn"
                             id="btn-qualuot-@maPhong"
                             onclick="quaLuot(@maPhong)"
-                            @(dangGoi == null ? "disabled aria-disabled=\"true\"" : "")>
+                            @(dangGoi == null || dangKham != null ? "disabled aria-disabled=\"true\"" : "")>
                         Qua lượt
                     </button>
-
                 </div>
 
-                @* Trạng thái loading *@
                 <div id="loading-@maPhong" style="display:none;text-align:center;margin-top:var(--space-md)">
                     <span class="spinner"></span>
                 </div>
             </div>
         </div>
 
-        @* Danh sách hàng đợi nhỏ bên dưới *@
         <div id="hangdoi-list-@maPhong" class="hd-list">
             @foreach (var h in hangDoi)
             {
-                var prefix = h.MucUuTien == 1 ? "A" : h.MucUuTien == 2 ? "L" : "W";
-                var loaiTag = h.MucUuTien == 1 ? "Đặt hẹn" : h.MucUuTien == 2 ? "Trễ hẹn" : "Khách trực tiếp";
                 var rowCls = h.TrangThaiPhieu switch {
                     "DangGoi"  => "hd-row--goi",
                     "DangKham" => "hd-row--kham",
                     _ => ""
                 };
-                <div class="hd-row hd-row--@prefix @rowCls">
-                    <span class="hd-row__num">Mã số @h.SoThuTu</span>
-                    <span class="hd-row__ten">@h.TenBenhNhan <span class="text-xs text-muted">(@loaiTag)</span></span>
+                <div class="hd-row @rowCls">
                     <span class="hd-row__gio">@(h.GioHen ?? "—")</span>
+                    <span class="hd-row__num">Mã số @h.SoThuTu</span>
+                    <span class="hd-row__ten">@h.TenBenhNhan</span>
                 </div>
             }
         </div>
@@ -315,103 +275,111 @@ input[type=range].bt-slider {
     </div>
 }
 
-@* ── Danh sách phiếu hẹn theo ca (bảng bác sĩ) ── *@
 @if (Model.CaTrucsHomNay.Any())
 {
-    <section style="margin-top:var(--space-xl)">
+    var caCoBenhNhan = Model.CaTrucsHomNay.Where(c => c.BenhNhans.Any()).ToList();
+    <section id="ca-truc-section" style="margin-top:var(--space-xl)">
         <h2 class="section-heading">Danh sách bệnh nhân theo ca trực hôm nay</h2>
-        @foreach (var ca in Model.CaTrucsHomNay)
-        {
-            var caLabel = ca.CaLamViec switch {
-                "Sang"     => "Ca sáng",
-                "Chieu"    => "Ca chiều",
-                "Toi"      => "Ca tối",
-                "Dem"      => "Ca đêm",
-                "RangSang" => "Ca rạng sáng",
-                _          => ca.CaLamViec
-            };
-            <div class="ca-section" style="margin-bottom:var(--space-lg)">
-                <div class="ca-section__header">
-                    <div>
-                        <span class="ca-section__label">@caLabel</span>
-                        <span class="font-mono ca-section__time">
-                            @ca.GioBatDauCa.ToString(@"HH\:mm") — @ca.GioKetThucCa.ToString(@"HH\:mm")
-                        </span>
-                    </div>
-                    <span style="color:var(--color-muted);font-size:var(--text-sm);font-weight:500">@ca.TenPhong</span>
-                </div>
-                @if (!ca.BenhNhans.Any())
+        <div id="ca-truc-body">
+            @if (!caCoBenhNhan.Any())
+            {
+                <p class="empty-notice" style="color:var(--color-muted);padding:var(--space-md) 0">Chưa có bệnh nhân nào đặt lịch trong hôm nay.</p>
+            }
+            else
+            {
+                @foreach (var ca in caCoBenhNhan)
                 {
-                    <p class="empty-notice" style="color:var(--color-muted);padding:var(--space-md) 0">Chưa có bệnh nhân trong ca này.</p>
-                }
-                else
-                {
-                    <div class="table-wrap table-responsive">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>STT</th><th>Mã đặt hẹn</th><th>Họ tên</th>
-                                    <th>Giờ hẹn</th><th>Lý do</th><th>Trạng thái</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var bn in ca.BenhNhans.OrderBy(b => b.GioBatDau))
-                                {
-                                    var sttStr = bn.SoThuTu.HasValue ? $"Mã số {bn.SoThuTu}" : "—";
-                                    var bc = bn.TrangThaiHen switch {
-                                        "ChoXacNhan" => "badge--cho-xac-nhan",
-                                        "DaCheckIn"  => "badge--da-check-in",  "DaKham"    => "badge--da-kham",
-                                        "DaHuy"      => "badge--da-huy",       "VangHen"   => "badge--vang-hen",
-                                        _ => ""
-                                    };
-                                    var tt = bn.TrangThaiHen switch {
-                                        "ChoXacNhan" => "Chờ xác nhận",
-                                        "DaCheckIn"  => "Đã check-in",  "DaKham"    => "Đã khám",
-                                        "DaHuy"      => "Đã hủy",       "VangHen"   => "Vắng hẹn", _ => bn.TrangThaiHen
-                                    };
-                                    <tr class="@(bn.TrangThaiHen == "ChoXacNhan" ? "row--cho-xac-nhan" : "")">
-                                        <td><span class="font-mono">@sttStr</span></td>
-                                        <td><span class="font-mono booking-code">@bn.MaDatHen</span></td>
-                                        <td><strong>@bn.TenBenhNhan</strong></td>
-                                        <td class="font-mono">@bn.GioBatDau.ToString(@"HH\:mm")</td>
-                                        <td style="max-width:180px;font-size:var(--text-xs);color:var(--color-muted)">
-                                            @(string.IsNullOrEmpty(bn.LyDoKhamSoBo) ? "—" : bn.LyDoKhamSoBo)
-                                        </td>
-                                        <td>
-                                            @if (bn.TrangThaiHen != "DaXacNhan")
-                                            {
-                                                <span class="badge @bc">@tt</span>
-                                            }
-                                        </td>
+                    <div class="ca-section" style="margin-bottom:var(--space-lg)">
+                        <div class="ca-section__header">
+                            <span class="font-mono ca-section__time" style="font-weight:600;color:var(--color-ink)">
+                                @ca.GioBatDauCa.ToString(@"HH\:mm") – @ca.GioKetThucCa.ToString(@"HH\:mm")
+                            </span>
+                            <span style="color:var(--color-muted);font-size:var(--text-sm);font-weight:500">@ca.TenPhong</span>
+                        </div>
+                        <div class="table-wrap table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Giờ hẹn</th><th>STT</th><th>Họ tên</th>
+                                        <th>Mã đặt hẹn</th><th>Lý do</th><th>Trạng thái</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    @foreach (var bn in ca.BenhNhans.OrderBy(b => b.GioBatDau))
+                                    {
+                                        var sttStr = bn.SoThuTu.HasValue ? $"Mã số {bn.SoThuTu}" : "—";
+                                        var bc = bn.TrangThaiHen switch {
+                                            "ChoXacNhan" => "badge--cho-xac-nhan",
+                                            "DaKham"     => "badge--da-kham",
+                                            "DaHuy"      => "badge--da-huy",
+                                            "VangHen"    => "badge--vang-hen",
+                                            _ => ""
+                                        };
+                                        var tt = bn.TrangThaiHen switch {
+                                            "ChoXacNhan" => "Chờ xác nhận",
+                                            "DaKham"     => "Đã khám",
+                                            "DaHuy"      => "Đã hủy",
+                                            "VangHen"    => "Vắng hẹn",
+                                            _ => bn.TrangThaiHen
+                                        };
+                                        <tr class="@(bn.TrangThaiHen == "ChoXacNhan" ? "row--cho-xac-nhan" : "")">
+                                            <td class="font-mono">@bn.GioBatDau.ToString(@"HH\:mm")</td>
+                                            <td><span class="font-mono">@sttStr</span></td>
+                                            <td><strong>@bn.TenBenhNhan</strong></td>
+                                            <td><span class="font-mono booking-code">@bn.MaDatHen</span></td>
+                                            <td style="max-width:180px;font-size:var(--text-xs);color:var(--color-muted)">
+                                                @(string.IsNullOrEmpty(bn.LyDoKhamSoBo) ? "—" : bn.LyDoKhamSoBo)
+                                            </td>
+                                            <td>
+                                                @if (bn.TrangThaiHen != "DaXacNhan" && bn.TrangThaiHen != "DaCheckIn")
+                                                {
+                                                    <span class="badge @bc">@tt</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 }
-            </div>
-        }
+            }
+        </div>
     </section>
 }
 
+<div class="bs-modal-overlay" id="modal-qualuot" role="dialog" aria-modal="true" aria-labelledby="modal-qualuot-title">
+    <div class="bs-modal">
+        <div class="bs-modal__title" id="modal-qualuot-title">Xác nhận qua lượt</div>
+        <div class="bs-modal__body" id="modal-qualuot-body"></div>
+        <div class="bs-modal__actions">
+            <button type="button" class="btn-dk" onclick="dongModalQuaLuot()">Hủy</button>
+            <button type="button" class="btn-dk btn-dk--warn" id="btn-confirm-qualuot" onclick="xacNhanQuaLuot()">Xác nhận qua lượt</button>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
+<script src="~/lib/signalr/signalr.min.js"></script>
 <script src="~/js/bluetooth-speaker.js"></script>
 @{
     var tenChuyenKhoaMap = ViewBag.TenChuyenKhoaMap as Dictionary<int, string> ?? new();
     var initStates = new System.Text.Json.Nodes.JsonObject();
     foreach (var mp in maPhongList)
     {
-        var dg3 = hangDoiPhong.GetValueOrDefault(mp)?.FirstOrDefault(h => h.TrangThaiPhieu == "DangGoi");
-        var dk3 = hangDoiPhong.GetValueOrDefault(mp)?.FirstOrDefault(h => h.TrangThaiPhieu == "DangKham");
+        var hd = hangDoiPhong.GetValueOrDefault(mp) ?? new();
+        var dg3 = hd.FirstOrDefault(h => h.TrangThaiPhieu == "DangGoi");
+        var dk3 = hd.FirstOrDefault(h => h.TrangThaiPhieu == "DangKham");
         initStates[mp.ToString()] = new System.Text.Json.Nodes.JsonObject
         {
-            ["maPhieuGoi"]     = dg3?.MaPhieu ?? 0,
-            ["soLanGoi"]       = dg3?.SoLanGoi ?? 0,
-            ["maPhieuKham"]    = dk3?.MaPhieu ?? 0,
-            ["tenBenhNhan"]    = dg3?.TenBenhNhan ?? "",
-            ["soThuTu"]        = dg3?.SoThuTu ?? "",
-            ["tenPhong"]       = tenPhongMap.GetValueOrDefault(mp, ""),
-            ["tenChuyenKhoa"]  = tenChuyenKhoaMap.GetValueOrDefault(mp, ""),
+            ["maPhieuGoi"]    = dg3?.MaPhieu ?? 0,
+            ["soLanGoi"]      = dg3?.SoLanGoi ?? 0,
+            ["maPhieuKham"]   = dk3?.MaPhieu ?? 0,
+            ["tenBenhNhan"]   = dg3?.TenBenhNhan ?? "",
+            ["soThuTu"]       = dg3?.SoThuTu ?? "",
+            ["tenPhong"]      = tenPhongMap.GetValueOrDefault(mp, ""),
+            ["tenChuyenKhoa"] = tenChuyenKhoaMap.GetValueOrDefault(mp, ""),
+            ["choCount"]      = hd.Count(h => h.TrangThaiPhieu == "DangCho"),
         };
     }
     var initJson = initStates.ToJsonString();
@@ -419,51 +387,237 @@ input[type=range].bt-slider {
 }
 <script type="application/json" id="bs-init-data">@Html.Raw(initJson)</script>
 <script>
-// ── CSRF token ──────────────────────────────────────────────────────────────
 const _csrf = document.querySelector('input[name=__RequestVerificationToken]')?.value ?? '';
-
-// ── Trạng thái phòng (inject qua JSON, không dùng Razor trong <script>) ─────
-const _initData = JSON.parse(document.getElementById('bs-init-data').textContent);
-const _state = _initData;   // { "maPhong": { maPhieuGoi, soLanGoi, ... } }
+const _state = JSON.parse(document.getElementById('bs-init-data').textContent);
 const _maPhongList = @Html.Raw(maPhongArr);
+const _recallTimers = {};
+let _pendingQuaLuotPhong = 0;
+
+function _esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
 
 function _setLoading(maPhong, on) {
-    document.getElementById(`loading-${maPhong}`).style.display = on ? '' : 'none';
+    const el = document.getElementById(`loading-${maPhong}`);
+    if (el) el.style.display = on ? '' : 'none';
 }
+
 function _setBtn(id, enabled) {
     const b = document.getElementById(id);
     if (!b) return;
     b.disabled = !enabled;
     b.setAttribute('aria-disabled', !enabled ? 'true' : 'false');
 }
-function _updateUI(maPhong, d) {
-    // Cập nhật số đang gọi
-    document.getElementById(`num-${maPhong}`).textContent    = d.maSoThuTu ? `Mã số ${d.maSoThuTu}` : '—';
-    document.getElementById(`ten-${maPhong}`).textContent    = d.tenBenhNhan ?? '';
-    document.getElementById(`goi-lan-${maPhong}`).textContent =
-        d.soLanGoi ? `Đã gọi ${d.soLanGoi}/3 lần` : '';
 
-    const soLan = d.soLanGoi ?? 0;
-    _setBtn(`btn-goi-${maPhong}`,      !d.maPhieu || d.maPhieu === 0);
-    _setBtn(`btn-recall-${maPhong}`,   !!d.maPhieu && soLan < 3);
-    _setBtn(`btn-kham-${maPhong}`,     !!d.maPhieu);
-    _setBtn(`btn-hoanthat-${maPhong}`, false);
-    _setBtn(`btn-qualuot-${maPhong}`,  !!d.maPhieu);
-
-    // Nút Qua lượt nổi bật khi đã gọi đủ 3 lần
-    const btnQl = document.getElementById(`btn-qualuot-${maPhong}`);
-    if (btnQl) {
-        btnQl.className = soLan >= 3 ? 'btn btn-danger' : 'btn btn-warning';
+function _clearRecallTimer(maPhong) {
+    const t = _recallTimers[maPhong];
+    if (t) {
+        clearInterval(t.intervalId);
+        delete _recallTimers[maPhong];
     }
-
-    // Nút Gọi lại hiển thị số lần
-    const btnRc = document.getElementById(`btn-recall-${maPhong}`);
-    if (btnRc) btnRc.textContent = `Gọi lại (${soLan}/3)`;
 }
 
-// ── Gọi số tiếp theo ────────────────────────────────────────────────────────
+function _syncButtons(maPhong) {
+    const st = _state[maPhong] || {};
+    const hasGoi = (st.maPhieuGoi || 0) > 0;
+    const hasKham = (st.maPhieuKham || 0) > 0;
+    const soLan = st.soLanGoi || 0;
+    const choCount = st.choCount || 0;
+    const timer = _recallTimers[maPhong];
+
+    if (hasKham) {
+        _setBtn(`btn-goi-${maPhong}`, false);
+        _setBtn(`btn-recall-${maPhong}`, false);
+        _setBtn(`btn-kham-${maPhong}`, false);
+        _setBtn(`btn-hoanthat-${maPhong}`, true);
+        _setBtn(`btn-qualuot-${maPhong}`, false);
+    } else if (hasGoi) {
+        _setBtn(`btn-goi-${maPhong}`, false);
+        _setBtn(`btn-recall-${maPhong}`, !timer && soLan < 3);
+        _setBtn(`btn-kham-${maPhong}`, true);
+        _setBtn(`btn-hoanthat-${maPhong}`, false);
+        _setBtn(`btn-qualuot-${maPhong}`, true);
+    } else {
+        _setBtn(`btn-goi-${maPhong}`, choCount > 0);
+        _setBtn(`btn-recall-${maPhong}`, false);
+        _setBtn(`btn-kham-${maPhong}`, false);
+        _setBtn(`btn-hoanthat-${maPhong}`, false);
+        _setBtn(`btn-qualuot-${maPhong}`, false);
+    }
+
+    const btnRc = document.getElementById(`btn-recall-${maPhong}`);
+    if (btnRc) {
+        btnRc.textContent = timer
+            ? `Gọi lại (${soLan}/3) · ${timer.remaining}s`
+            : `Gọi lại (${soLan}/3)`;
+    }
+}
+
+function _startRecallCountdown(maPhong) {
+    _clearRecallTimer(maPhong);
+    const st = _state[maPhong];
+    if (!st || (st.soLanGoi || 0) >= 3) {
+        _syncButtons(maPhong);
+        return;
+    }
+
+    const timerObj = { remaining: 5, intervalId: null };
+    _recallTimers[maPhong] = timerObj;
+    _syncButtons(maPhong);
+
+    timerObj.intervalId = setInterval(() => {
+        timerObj.remaining--;
+        if (timerObj.remaining <= 0) {
+            _clearRecallTimer(maPhong);
+        }
+        _syncButtons(maPhong);
+    }, 1000);
+}
+
+function _renderPhongPanel(p) {
+    const mp = p.maPhong;
+    const prev = _state[mp] || {};
+    _state[mp] = {
+        maPhieuGoi    : p.dangGoi ? p.dangGoi.maPhieu : 0,
+        soLanGoi      : p.dangGoi ? p.dangGoi.soLanGoi : 0,
+        maPhieuKham   : p.dangKham ? p.dangKham.maPhieu : 0,
+        tenBenhNhan   : p.dangGoi ? p.dangGoi.tenBenhNhan : '',
+        soThuTu       : p.dangGoi ? p.dangGoi.soThuTu : '',
+        tenPhong      : p.tenPhong || prev.tenPhong || '',
+        tenChuyenKhoa : p.tenChuyenKhoa || prev.tenChuyenKhoa || '',
+        choCount      : p.choCount || 0,
+    };
+
+    const waitEl = document.getElementById(`wait-count-${mp}`);
+    if (waitEl) waitEl.textContent = ` · ${p.choCount} bệnh nhân đang chờ`;
+
+    const panel = document.getElementById(`panel-goiso-${mp}`);
+    if (panel) panel.classList.toggle('so-dang-goi--empty', !p.dangGoi);
+
+    const numEl = document.getElementById(`num-${mp}`);
+    if (numEl) numEl.textContent = p.dangGoi ? p.dangGoi.soThuTu : '—';
+
+    const tenEl = document.getElementById(`ten-${mp}`);
+    if (tenEl) tenEl.textContent = p.dangGoi ? p.dangGoi.tenBenhNhan : '';
+
+    const goiLanEl = document.getElementById(`goi-lan-${mp}`);
+    if (goiLanEl) goiLanEl.textContent = p.dangGoi ? `Đã gọi ${p.dangGoi.soLanGoi}/3 lần` : '';
+
+    const khamWrap = document.getElementById(`kham-wrap-${mp}`);
+    const khamInfo = document.getElementById(`kham-info-${mp}`);
+    if (khamWrap && khamInfo) {
+        if (p.dangKham) {
+            khamInfo.textContent = `Mã số ${p.dangKham.soThuTu} · ${p.dangKham.tenBenhNhan}`;
+            khamWrap.style.display = '';
+        } else {
+            khamInfo.textContent = '';
+            khamWrap.style.display = 'none';
+        }
+    }
+
+    if (!p.dangGoi || p.dangKham) {
+        _clearRecallTimer(mp);
+    }
+    _syncButtons(mp);
+
+    const container = document.getElementById(`hangdoi-list-${mp}`);
+    if (container) {
+        if (!p.hangDoi || !p.hangDoi.length) {
+            container.innerHTML = '<div class="empty-notice" style="color:var(--color-muted);padding:8px;text-align:center">Hàng đợi trống.</div>';
+        } else {
+            container.innerHTML = p.hangDoi.map(h => {
+                const rowCls = h.trangThaiPhieu === 'DangGoi' ? 'hd-row--goi'
+                             : h.trangThaiPhieu === 'DangKham' ? 'hd-row--kham' : '';
+                return `<div class="hd-row ${rowCls}">
+                    <span class="hd-row__gio">${_esc(h.gioHen ?? '—')}</span>
+                    <span class="hd-row__num">Mã số ${_esc(h.soThuTu)}</span>
+                    <span class="hd-row__ten">${_esc(h.tenBenhNhan)}</span>
+                </div>`;
+            }).join('');
+        }
+    }
+}
+
+function _renderCaTrucs(caTrucs) {
+    const body = document.getElementById('ca-truc-body');
+    if (!body) return;
+
+    if (!caTrucs || !caTrucs.length) {
+        body.innerHTML = '<p class="empty-notice" style="color:var(--color-muted);padding:var(--space-md) 0">Chưa có bệnh nhân nào đặt lịch trong hôm nay.</p>';
+        return;
+    }
+
+    const badgeMap = {
+        ChoXacNhan: ['badge--cho-xac-nhan', 'Chờ xác nhận'],
+        DaKham:     ['badge--da-kham', 'Đã khám'],
+        DaHuy:      ['badge--da-huy', 'Đã hủy'],
+        VangHen:    ['badge--vang-hen', 'Vắng hẹn'],
+    };
+
+    body.innerHTML = caTrucs.map(ca => {
+        const rows = ca.benhNhans.map(bn => {
+            const sttStr = bn.soThuTu ? `Mã số ${bn.soThuTu}` : '—';
+            const badgeInfo = badgeMap[bn.trangThaiHen];
+            const badgeHtml = (bn.trangThaiHen !== 'DaXacNhan' && bn.trangThaiHen !== 'DaCheckIn')
+                ? (badgeInfo ? `<span class="badge ${badgeInfo[0]}">${badgeInfo[1]}</span>` : `<span class="badge">${_esc(bn.trangThaiHen)}</span>`)
+                : '';
+            const rowCls = bn.trangThaiHen === 'ChoXacNhan' ? 'row--cho-xac-nhan' : '';
+            return `<tr class="${rowCls}">
+                <td class="font-mono">${_esc(bn.gioBatDau)}</td>
+                <td><span class="font-mono">${sttStr}</span></td>
+                <td><strong>${_esc(bn.tenBenhNhan)}</strong></td>
+                <td><span class="font-mono booking-code">${_esc(bn.maDatHen)}</span></td>
+                <td style="max-width:180px;font-size:var(--text-xs);color:var(--color-muted)">${bn.lyDoKhamSoBo ? _esc(bn.lyDoKhamSoBo) : '—'}</td>
+                <td>${badgeHtml}</td>
+            </tr>`;
+        }).join('');
+
+        return `<div class="ca-section" style="margin-bottom:var(--space-lg)">
+            <div class="ca-section__header">
+                <span class="font-mono ca-section__time" style="font-weight:600;color:var(--color-ink)">
+                    ${_esc(ca.gioBatDauCa)} – ${_esc(ca.gioKetThucCa)}
+                </span>
+                <span style="color:var(--color-muted);font-size:var(--text-sm);font-weight:500">${_esc(ca.tenPhong)}</span>
+            </div>
+            <div class="table-wrap table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Giờ hẹn</th><th>STT</th><th>Họ tên</th>
+                            <th>Mã đặt hẹn</th><th>Lý do</th><th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+async function dongBoRealtime() {
+    try {
+        const res = await fetch('/BacSi/TrangThaiRealtime', { cache: 'no-store' });
+        if (!res.ok) return;
+        const d = await res.json();
+
+        const elTong = document.getElementById('stat-tong');
+        const elCho = document.getElementById('stat-cho');
+        const elDaKham = document.getElementById('stat-dakham');
+        if (elTong) elTong.textContent = d.tongBenhNhan;
+        if (elCho) elCho.textContent = d.soChoXacNhan;
+        if (elDaKham) elDaKham.textContent = d.soDaKham;
+
+        if (Array.isArray(d.phongs)) {
+            d.phongs.forEach(_renderPhongPanel);
+        }
+        _renderCaTrucs(d.caTrucs);
+    } catch (e) {
+        console.warn('Đồng bộ realtime lỗi:', e);
+    }
+}
+
 async function goiSoTiepTheo(maPhong) {
-    BluetoothSpeaker.unlockAudio(); // Mở khóa âm thanh đồng bộ trong user gesture (iOS Safari / Android Chrome)
+    BluetoothSpeaker.unlockAudio();
     _setLoading(maPhong, true);
     try {
         const res = await fetch('/BacSi/GoiSoTiepTheo', {
@@ -474,28 +628,18 @@ async function goiSoTiepTheo(maPhong) {
         const d = await res.json();
         if (!d.ok) { alert(d.message); return; }
 
-        _state[maPhong] = {
-            maPhieuGoi    : d.maPhieu,
-            soLanGoi      : d.soLanGoi,
-            tenBenhNhan   : d.tenBenhNhan,
-            soThuTu       : d.maSoThuTu,
-            tenPhong      : d.tenPhong,
-            tenChuyenKhoa : d.tenChuyenKhoa,
-        };
-
-        _updateUI(maPhong, { ...d, maPhieu: d.maPhieu, maSoThuTu: d.maSoThuTu });
+        _clearRecallTimer(maPhong);
         BluetoothSpeaker.phat({ soThuTu: d.maSoThuTu, tenBenhNhan: d.tenBenhNhan, tenPhong: d.tenPhong, tenChuyenKhoa: d.tenChuyenKhoa });
-        await _laiHangDoi(maPhong);
+        await dongBoRealtime();
     } finally {
         _setLoading(maPhong, false);
     }
 }
 
-// ── Gọi lại ─────────────────────────────────────────────────────────────────
 async function goiLai(maPhong) {
-    BluetoothSpeaker.unlockAudio(); // Mở khóa âm thanh đồng bộ trong user gesture (iOS Safari / Android Chrome)
+    BluetoothSpeaker.unlockAudio();
     const st = _state[maPhong];
-    if (!st?.maPhieuGoi) return;
+    if (!st?.maPhieuGoi || _recallTimers[maPhong]) return;
     _setLoading(maPhong, true);
     try {
         const res = await fetch('/BacSi/GoiLai', {
@@ -507,17 +651,18 @@ async function goiLai(maPhong) {
         if (!d.ok) { alert(d.message); return; }
 
         _state[maPhong].soLanGoi = d.soLanGoi;
-        _updateUI(maPhong, { ...d, maPhieu: d.maPhieu, maSoThuTu: d.maSoThuTu });
         BluetoothSpeaker.phat({ soThuTu: d.maSoThuTu, tenBenhNhan: d.tenBenhNhan, tenPhong: d.tenPhong, tenChuyenKhoa: d.tenChuyenKhoa || st.tenChuyenKhoa });
+        _startRecallCountdown(maPhong);
+        await dongBoRealtime();
     } finally {
         _setLoading(maPhong, false);
     }
 }
 
-// ── Bắt đầu khám ────────────────────────────────────────────────────────────
 async function batDauKham(maPhong) {
     const st = _state[maPhong];
     if (!st?.maPhieuGoi) return;
+    _clearRecallTimer(maPhong);
     _setLoading(maPhong, true);
     try {
         const res = await fetch('/BacSi/BatDauKham', {
@@ -526,93 +671,93 @@ async function batDauKham(maPhong) {
             body: `__RequestVerificationToken=${encodeURIComponent(_csrf)}&maPhieu=${st.maPhieuGoi}`,
         });
         const d = await res.json();
-        if (!d.ok) return;
-
-        _state[maPhong].maPhieuKham = _state[maPhong].maPhieuGoi;
-        _state[maPhong].maPhieuGoi  = 0;
-        _setBtn(`btn-hoanthat-${maPhong}`, true);
-        _setBtn(`btn-goi-${maPhong}`, true);
-        _setBtn(`btn-recall-${maPhong}`, false);
-        _setBtn(`btn-kham-${maPhong}`, false);
-        _setBtn(`btn-qualuot-${maPhong}`, false);
-        await _laiHangDoi(maPhong);
+        if (!d.ok) { alert(d.message || 'Không thể bắt đầu khám.'); return; }
+        await dongBoRealtime();
     } finally {
         _setLoading(maPhong, false);
     }
 }
 
-// ── Hoàn tất khám ───────────────────────────────────────────────────────────
 async function hoanTat(maPhong) {
     const maPhieu = _state[maPhong]?.maPhieuKham;
     if (!maPhieu) return;
     _setLoading(maPhong, true);
     try {
-        await fetch('/BacSi/HoanTat', {
+        const res = await fetch('/BacSi/HoanTat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: `__RequestVerificationToken=${encodeURIComponent(_csrf)}&maPhieu=${maPhieu}`,
         });
-        _state[maPhong].maPhieuKham = 0;
-        _setBtn(`btn-hoanthat-${maPhong}`, false);
-        document.getElementById(`num-${maPhong}`).textContent = '—';
-        document.getElementById(`ten-${maPhong}`).textContent = '';
-        await _laiHangDoi(maPhong);
+        const d = await res.json();
+        if (!d.ok) { alert(d.message || 'Không thể hoàn tất khám.'); return; }
+        await dongBoRealtime();
     } finally {
         _setLoading(maPhong, false);
     }
 }
 
-// ── Qua lượt ────────────────────────────────────────────────────────────────
-async function quaLuot(maPhong) {
+function quaLuot(maPhong) {
+    const st = _state[maPhong];
+    if (!st?.maPhieuGoi) return;
+    _pendingQuaLuotPhong = maPhong;
+    document.getElementById('modal-qualuot-body').textContent =
+        `Xác nhận chuyển bệnh nhân Mã số ${st.soThuTu} - ${st.tenBenhNhan} sang qua lượt?`;
+    document.getElementById('modal-qualuot').classList.add('is-open');
+}
+
+function dongModalQuaLuot() {
+    _pendingQuaLuotPhong = 0;
+    document.getElementById('modal-qualuot').classList.remove('is-open');
+}
+
+async function xacNhanQuaLuot() {
+    const maPhong = _pendingQuaLuotPhong;
+    dongModalQuaLuot();
     const maPhieu = _state[maPhong]?.maPhieuGoi;
-    if (!maPhieu) return;
-    if (!confirm('Xác nhận qua lượt bệnh nhân này?')) return;
+    if (!maPhong || !maPhieu) return;
+
+    _clearRecallTimer(maPhong);
     _setLoading(maPhong, true);
     try {
-        await fetch('/BacSi/QuaLuot', {
+        const res = await fetch('/BacSi/QuaLuot', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: `__RequestVerificationToken=${encodeURIComponent(_csrf)}&maPhieu=${maPhieu}`,
         });
-        _state[maPhong].maPhieuGoi = 0;
-        document.getElementById(`num-${maPhong}`).textContent = '—';
-        document.getElementById(`ten-${maPhong}`).textContent = '';
-        document.getElementById(`goi-lan-${maPhong}`).textContent = '';
-        _setBtn(`btn-goi-${maPhong}`, true);
-        _setBtn(`btn-recall-${maPhong}`, false);
-        _setBtn(`btn-kham-${maPhong}`, false);
-        _setBtn(`btn-qualuot-${maPhong}`, false);
-        await _laiHangDoi(maPhong);
+        const d = await res.json();
+        if (!d.ok) { alert(d.message || 'Không thể chuyển qua lượt.'); return; }
+        await dongBoRealtime();
     } finally {
         _setLoading(maPhong, false);
     }
 }
 
-// ── Polling hàng đợi (mỗi 10s) ──────────────────────────────────────────────
-async function _laiHangDoi(maPhong) {
-    try {
-        const res  = await fetch(`/BacSi/LayHangDoi?maPhong=${maPhong}`);
-        const list = await res.json();
-        const container = document.getElementById(`hangdoi-list-${maPhong}`);
-        if (!container) return;
+document.getElementById('modal-qualuot')?.addEventListener('click', (e) => {
+    if (e.target.id === 'modal-qualuot') dongModalQuaLuot();
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && _pendingQuaLuotPhong) dongModalQuaLuot();
+});
 
-        if (!list.length) { container.innerHTML = '<div class="empty-notice" style="color:var(--color-muted);padding:8px;text-align:center">Hàng đợi trống.</div>'; return; }
+let _srConnected = false;
+if (window.signalR) {
+    const conn = new signalR.HubConnectionBuilder()
+        .withUrl('/hubs/clinic')
+        .withAutomaticReconnect()
+        .build();
 
-        container.innerHTML = list.map(h => {
-            const prefix = h.mucUuTien === 1 ? 'A' : h.mucUuTien === 2 ? 'L' : 'W';
-            const loaiTag = h.mucUuTien === 1 ? 'Đặt hẹn' : h.mucUuTien === 2 ? 'Trễ hẹn' : 'Khách trực tiếp';
-            const rowCls = h.trangThaiPhieu === 'DangGoi' ? 'hd-row--goi'
-                         : h.trangThaiPhieu === 'DangKham' ? 'hd-row--kham' : '';
-            return `<div class="hd-row hd-row--${prefix} ${rowCls}">
-                <span class="hd-row__num">Mã số ${h.soThuTu}</span>
-                <span class="hd-row__ten">${h.tenBenhNhan} <span class="text-xs text-muted">(${loaiTag})</span></span>
-                <span class="hd-row__gio">${h.gioHen ?? '—'}</span>
-            </div>`;
-        }).join('');
-    } catch (e) { console.warn('Polling lỗi:', e); }
+    conn.on('ClinicDataChanged', () => dongBoRealtime());
+    conn.onreconnected(() => { _srConnected = true; dongBoRealtime(); });
+    conn.onclose(() => { _srConnected = false; });
+
+    conn.start()
+        .then(() => { _srConnected = true; })
+        .catch(() => { _srConnected = false; });
 }
 
-_maPhongList.forEach(mp => setInterval(() => _laiHangDoi(mp), 10000));
+setInterval(() => {
+    if (!_srConnected) dongBoRealtime();
+}, 10000);
 
 document.getElementById('bt-rate').addEventListener('input', function() {
     document.getElementById('bt-rate-val').textContent = parseFloat(this.value).toFixed(1) + '×';
