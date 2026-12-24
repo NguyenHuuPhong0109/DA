@@ -115,6 +115,7 @@ public class BacSiController : Controller
                 .ToListAsync();
 
             var ds = HangDoiService.SapXepHangDoi(dsRaw);
+            var gioDuKienMap = await _hangDoi.TinhGioHenDuKienTheoPhongAsync(maPhong, today);
 
             hangDoiPhong[maPhong] = ds.Select(p => new HangDoiPhieuVM
             {
@@ -122,7 +123,10 @@ public class BacSiController : Controller
                 SoThuTu        = HangDoiService.FormatSoThuTu(p),
                 TenBenhNhan    = p.BenhNhan?.TenBenhNhan ?? "",
                 TrangThaiPhieu = p.TrangThaiPhieu,
-                GioHen         = p.GioHen?.ToString(@"HH\:mm"),
+                GioHen         = p.GioHen.HasValue
+                    ? p.GioHen.Value.ToString(@"HH\:mm")
+                    : (gioDuKienMap.TryGetValue(p.MaPhieu, out var dk) ? dk.ToString(@"HH\:mm") : null),
+                LaGioDuKien    = !p.GioHen.HasValue && gioDuKienMap.ContainsKey(p.MaPhieu),
                 SoLanGoi       = p.SoLanGoi,
                 MucUuTien      = p.MucUuTien,
                 LoaiKhach      = p.LoaiKhach,
@@ -278,6 +282,7 @@ public class BacSiController : Controller
                      && p.TrangThaiPhieu != "QuaLuot")
             .ToListAsync();
 
+        var gioDuKienMap = await _hangDoi.TinhGioHenDuKienTheoPhongAsync(maPhong, today);
         var ds = HangDoiService.SapXepHangDoi(dsRaw)
             .Select(p => new
             {
@@ -285,7 +290,10 @@ public class BacSiController : Controller
                 SoThuTu        = HangDoiService.FormatSoThuTu(p),
                 TenBenhNhan    = p.BenhNhan != null ? p.BenhNhan.TenBenhNhan : "",
                 p.TrangThaiPhieu,
-                GioHen         = p.GioHen != null ? p.GioHen.Value.ToString(@"HH\:mm") : null,
+                GioHen         = p.GioHen != null
+                    ? p.GioHen.Value.ToString(@"HH\:mm")
+                    : (gioDuKienMap.TryGetValue(p.MaPhieu, out var dk) ? dk.ToString(@"HH\:mm") : null),
+                LaGioDuKien    = p.GioHen == null && gioDuKienMap.ContainsKey(p.MaPhieu),
                 p.SoLanGoi,
                 p.MucUuTien,
                 p.LoaiKhach,
@@ -354,6 +362,7 @@ public class BacSiController : Controller
                 .ToListAsync();
 
             var ds = HangDoiService.SapXepHangDoi(dsRaw);
+            var gioDuKienMap = await _hangDoi.TinhGioHenDuKienTheoPhongAsync(mp, today);
             var dg = ds.FirstOrDefault(p => p.TrangThaiPhieu == "DangGoi");
             var dk = ds.FirstOrDefault(p => p.TrangThaiPhieu == "DangKham");
 
@@ -382,7 +391,10 @@ public class BacSiController : Controller
                     soThuTu = HangDoiService.FormatSoThuTu(p),
                     tenBenhNhan = p.BenhNhan?.TenBenhNhan ?? "",
                     trangThaiPhieu = p.TrangThaiPhieu,
-                    gioHen = p.GioHen?.ToString(@"HH\:mm"),
+                    gioHen = p.GioHen.HasValue
+                        ? p.GioHen.Value.ToString(@"HH\:mm")
+                        : (gioDuKienMap.TryGetValue(p.MaPhieu, out var gdk) ? gdk.ToString(@"HH\:mm") : null),
+                    laGioDuKien = !p.GioHen.HasValue && gioDuKienMap.ContainsKey(p.MaPhieu),
                     mucUuTien = p.MucUuTien
                 }).ToList()
             });

@@ -155,15 +155,25 @@ public static class DbInitializer
         var phongKhams = new (string Ten, string ViTri, int MaCk)[]
         {
             ("Phòng 1",  "Tầng 1 - Khu A", ckNoi.MaChuyenKhoa),
-            ("Phòng 2",  "Tầng 1 - Khu A", ckTmh.MaChuyenKhoa),
-            ("Phòng 3",  "Tầng 1 - Khu A", ckDa.MaChuyenKhoa),
-            ("Phòng 4",  "Tầng 2 - Khu B", ckNhi.MaChuyenKhoa),
-            ("Phòng 5",  "Tầng 2 - Khu B", ckTim.MaChuyenKhoa),
-            ("Phòng 6",  "Tầng 2 - Khu B", ckKhop.MaChuyenKhoa),
-            ("Phòng 7",  "Tầng 2 - Khu B", ckTieuHoa.MaChuyenKhoa),
-            ("Phòng 8",  "Tầng 3 - Khu C", ckSan.MaChuyenKhoa),
-            ("Phòng 9",  "Tầng 3 - Khu C", ckMat.MaChuyenKhoa),
-            ("Phòng 10", "Tầng 3 - Khu C", ckRhm.MaChuyenKhoa),
+            ("Phòng 2",  "Tầng 1 - Khu A", ckNoi.MaChuyenKhoa),
+            ("Phòng 3",  "Tầng 1 - Khu A", ckTmh.MaChuyenKhoa),
+            ("Phòng 4",  "Tầng 1 - Khu A", ckTmh.MaChuyenKhoa),
+            ("Phòng 5",  "Tầng 1 - Khu A", ckDa.MaChuyenKhoa),
+            ("Phòng 6",  "Tầng 1 - Khu A", ckDa.MaChuyenKhoa),
+            ("Phòng 7",  "Tầng 2 - Khu B", ckNhi.MaChuyenKhoa),
+            ("Phòng 8",  "Tầng 2 - Khu B", ckNhi.MaChuyenKhoa),
+            ("Phòng 9",  "Tầng 2 - Khu B", ckTim.MaChuyenKhoa),
+            ("Phòng 10", "Tầng 2 - Khu B", ckTim.MaChuyenKhoa),
+            ("Phòng 11", "Tầng 2 - Khu B", ckKhop.MaChuyenKhoa),
+            ("Phòng 12", "Tầng 2 - Khu B", ckKhop.MaChuyenKhoa),
+            ("Phòng 13", "Tầng 2 - Khu B", ckTieuHoa.MaChuyenKhoa),
+            ("Phòng 14", "Tầng 2 - Khu B", ckTieuHoa.MaChuyenKhoa),
+            ("Phòng 15", "Tầng 3 - Khu C", ckSan.MaChuyenKhoa),
+            ("Phòng 16", "Tầng 3 - Khu C", ckSan.MaChuyenKhoa),
+            ("Phòng 17", "Tầng 3 - Khu C", ckMat.MaChuyenKhoa),
+            ("Phòng 18", "Tầng 3 - Khu C", ckMat.MaChuyenKhoa),
+            ("Phòng 19", "Tầng 3 - Khu C", ckRhm.MaChuyenKhoa),
+            ("Phòng 20", "Tầng 3 - Khu C", ckRhm.MaChuyenKhoa),
         };
 
         foreach (var pk in phongKhams)
@@ -178,16 +188,17 @@ public static class DbInitializer
         }
         await db.SaveChangesAsync();
 
-        var p1  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 1");
-        var p2  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 2");
-        var p3  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 3");
-        var p4  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 4");
-        var p5  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 5");
-        var p6  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 6");
-        var p7  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 7");
-        var p8  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 8");
-        var p9  = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 9");
-        var p10 = await db.PhongKhams.FirstAsync(p => p.TenPhong == "Phòng 10");
+        var pMap = (await db.PhongKhams.ToListAsync()).ToDictionary(p => p.TenPhong);
+        var p1  = pMap["Phòng 1"];  var p2  = pMap["Phòng 2"];
+        var p3  = pMap["Phòng 3"];  var p4  = pMap["Phòng 4"];
+        var p5  = pMap["Phòng 5"];  var p6  = pMap["Phòng 6"];
+        var p7  = pMap["Phòng 7"];  var p8  = pMap["Phòng 8"];
+        var p9  = pMap["Phòng 9"];  var p10 = pMap["Phòng 10"];
+        var p11 = pMap["Phòng 11"]; var p12 = pMap["Phòng 12"];
+        var p13 = pMap["Phòng 13"]; var p14 = pMap["Phòng 14"];
+        var p15 = pMap["Phòng 15"]; var p16 = pMap["Phòng 16"];
+        var p17 = pMap["Phòng 17"]; var p18 = pMap["Phòng 18"];
+        var p19 = pMap["Phòng 19"]; var p20 = pMap["Phòng 20"];
 
         // ══════════════════════════════════════════════════════════════
         // 5. SEED 10 BÁC SĨ HOẠT ĐỘNG
@@ -230,6 +241,75 @@ public static class DbInitializer
         var bsPhuong = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs8.MaTaiKhoan);
         var bsHai    = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs9.MaTaiKhoan);
         var bsTam    = await db.BacSis.FirstAsync(b => b.MaTaiKhoan == tkBs10.MaTaiKhoan);
+
+        var extraDoctorDefs = new (string Username, string HoTen, string HocVi, string Phone, int MaCk, int MaPhong, bool IsRoom2Lead)[]
+        {
+            ("bacsi11", "Trần Quốc Tuấn",       "TS.BS",   "0935100011", ckNoi.MaChuyenKhoa,     p2.MaPhong,  true),
+            ("bacsi12", "Lê Ngọc Minh Châu",    "ThS.BS",  "0935100012", ckNoi.MaChuyenKhoa,     p1.MaPhong,  false),
+            ("bacsi13", "Phạm Hoàng Nam",       "BS.CKI",  "0935100013", ckNoi.MaChuyenKhoa,     p2.MaPhong,  false),
+            ("bacsi14", "Võ Thị Thu Hà",        "BS",      "0935100014", ckNoi.MaChuyenKhoa,     p1.MaPhong,  false),
+
+            ("bacsi15", "Đặng Minh Quân",       "BS.CKII", "0935100015", ckTmh.MaChuyenKhoa,     p4.MaPhong,  true),
+            ("bacsi16", "Huỳnh Ngọc Lan Anh",   "ThS.BS",  "0935100016", ckTmh.MaChuyenKhoa,     p3.MaPhong,  false),
+            ("bacsi17", "Đỗ Gia Khánh",         "BS.CKI",  "0935100017", ckTmh.MaChuyenKhoa,     p4.MaPhong,  false),
+
+            ("bacsi18", "Bùi Phương Linh",      "ThS.BS",  "0935100018", ckDa.MaChuyenKhoa,      p6.MaPhong,  true),
+            ("bacsi19", "Nguyễn Hữu Thành",     "BS.CKI",  "0935100019", ckDa.MaChuyenKhoa,      p5.MaPhong,  false),
+
+            ("bacsi20", "Trần Thị Thanh Thảo",  "BS.CKII", "0935100020", ckNhi.MaChuyenKhoa,     p8.MaPhong,  true),
+            ("bacsi21", "Lý Minh Hiếu",         "ThS.BS",  "0935100021", ckNhi.MaChuyenKhoa,     p7.MaPhong,  false),
+            ("bacsi22", "Phan Ngọc Bảo Trâm",   "BS",      "0935100022", ckNhi.MaChuyenKhoa,     p8.MaPhong,  false),
+
+            ("bacsi23", "Vũ Đình Trọng",        "TS.BS",   "0935100023", ckTim.MaChuyenKhoa,     p10.MaPhong, true),
+            ("bacsi24", "Ngô Thị Khánh Vy",     "BS.CKI",  "0935100024", ckTim.MaChuyenKhoa,     p9.MaPhong,  false),
+            ("bacsi25", "Trịnh Quang Huy",      "ThS.BS",  "0935100025", ckTim.MaChuyenKhoa,     p10.MaPhong, false),
+
+            ("bacsi26", "Dương Tấn Tài",        "BS.CKII", "0935100026", ckKhop.MaChuyenKhoa,    p12.MaPhong, true),
+            ("bacsi27", "Hoàng Mai Phương",     "BS.CKI",  "0935100027", ckKhop.MaChuyenKhoa,    p11.MaPhong, false),
+
+            ("bacsi28", "Lâm Đức Anh",          "TS.BS",   "0935100028", ckTieuHoa.MaChuyenKhoa, p14.MaPhong, true),
+            ("bacsi29", "Nguyễn Thị Hồng Nhung","ThS.BS",  "0935100029", ckTieuHoa.MaChuyenKhoa, p13.MaPhong, false),
+            ("bacsi30", "Phạm Gia Huy",         "BS.CKI",  "0935100030", ckTieuHoa.MaChuyenKhoa, p14.MaPhong, false),
+
+            ("bacsi31", "Võ Ngọc Bích Tuyền",   "BS.CKII", "0935100031", ckSan.MaChuyenKhoa,     p16.MaPhong, true),
+            ("bacsi32", "Đặng Thị Cẩm Tú",      "ThS.BS",  "0935100032", ckSan.MaChuyenKhoa,     p15.MaPhong, false),
+            ("bacsi33", "Trần Thanh Tùng",      "BS.CKI",  "0935100033", ckSan.MaChuyenKhoa,     p16.MaPhong, false),
+
+            ("bacsi34", "Lê Văn Hoàng",         "ThS.BS",  "0935100034", ckMat.MaChuyenKhoa,     p18.MaPhong, true),
+            ("bacsi35", "Huỳnh Thị Kim Ngân",   "BS",      "0935100035", ckMat.MaChuyenKhoa,     p17.MaPhong, false),
+
+            ("bacsi36", "Nguyễn Nhật Minh",     "BS.CKI",  "0935100036", ckRhm.MaChuyenKhoa,     p20.MaPhong, true),
+            ("bacsi37", "Bùi Thị Mỹ Duyên",     "ThS.BS",  "0935100037", ckRhm.MaChuyenKhoa,     p19.MaPhong, false),
+        };
+
+        var extraAccounts = extraDoctorDefs.Select(d => new TaiKhoan
+        {
+            TenTaiKhoan = d.Username,
+            MatKhau     = hash123456,
+            SoDienThoai = d.Phone,
+            TrangThai   = "HoatDong",
+            MaVaiTro    = roleBacSi.MaVaiTro
+        }).ToList();
+        db.TaiKhoans.AddRange(extraAccounts);
+        await db.SaveChangesAsync();
+
+        var extraDoctors = new List<(BacSi Bs, int MaPhong, bool IsRoom2Lead)>();
+        for (int i = 0; i < extraDoctorDefs.Length; i++)
+        {
+            var d = extraDoctorDefs[i];
+            var bsEntity = new BacSi
+            {
+                HoTenBacSi   = d.HoTen,
+                HocVi        = d.HocVi,
+                SoDienThoai  = d.Phone,
+                MaChuyenKhoa = d.MaCk,
+                MaTaiKhoan   = extraAccounts[i].MaTaiKhoan,
+                TrangThai    = "HoatDong"
+            };
+            db.BacSis.Add(bsEntity);
+            extraDoctors.Add((bsEntity, d.MaPhong, d.IsRoom2Lead));
+        }
+        await db.SaveChangesAsync();
 
         // ══════════════════════════════════════════════════════════════
         // 6. SEED 75 BỆNH NHÂN (Gồm 10 bệnh nhân có SoLanVangHen >= 2)
@@ -313,19 +393,24 @@ public static class DbInitializer
         var allBn = await db.BenhNhans.ToListAsync();
         var bnMap = allBn.ToDictionary(b => b.SoDienThoai);
 
-        var doctorConfigs = new (BacSi Bs, PhongKham Pk)[]
+        var allPhongMap = (await db.PhongKhams.ToListAsync()).ToDictionary(p => p.MaPhong);
+        var doctorConfigs = new List<(BacSi Bs, PhongKham Pk)>
         {
             (bsKhoi,   p1),
-            (bsHan,    p2),
-            (bsPhuc,   p3),
-            (bsVy,     p4),
-            (bsBao,    p5),
-            (bsTrang,  p6),
-            (bsKien,   p7),
-            (bsPhuong, p8),
-            (bsHai,    p9),
-            (bsTam,    p10),
+            (bsHan,    p3),
+            (bsPhuc,   p5),
+            (bsVy,     p7),
+            (bsBao,    p9),
+            (bsTrang,  p11),
+            (bsKien,   p13),
+            (bsPhuong, p15),
+            (bsHai,    p17),
+            (bsTam,    p19),
         };
+        foreach (var ed in extraDoctors.Where(x => x.IsRoom2Lead))
+        {
+            doctorConfigs.Add((ed.Bs, allPhongMap[ed.MaPhong]));
+        }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
         var now   = DateTime.Now;
@@ -344,8 +429,8 @@ public static class DbInitializer
         {
             var targetDate = today.AddDays(dayOffset);
             // Mỗi ngày lịch sử tạo 2 ca cho 2 bác sĩ luân phiên
-            int bsIdx1 = Math.Abs(dayOffset) % doctorConfigs.Length;
-            int bsIdx2 = (Math.Abs(dayOffset) + 1) % doctorConfigs.Length;
+            int bsIdx1 = Math.Abs(dayOffset) % doctorConfigs.Count;
+            int bsIdx2 = (Math.Abs(dayOffset) + 1) % doctorConfigs.Count;
             var activeConfigs = new[] { doctorConfigs[bsIdx1], doctorConfigs[bsIdx2] };
 
             foreach (var cfg in activeConfigs)
@@ -466,6 +551,101 @@ public static class DbInitializer
         db.PhieuSoThuTus.AddRange(phieuSttList);
         await db.SaveChangesAsync();
 
+        var usedHistSlotIds = phieuHenList.Select(p => p.MaKhungGio).ToHashSet();
+        var warnHistoryTargets = allBn.Where(b => b.SoLanVangHen >= 2).ToList();
+        var warnHistPhieus = new List<PhieuDatHen>();
+        var warnHistReasons = new[]
+        {
+            "Khám đau đầu, chóng mặt kéo dài",
+            "Tái khám theo dõi huyết áp",
+            "Khám tổng quát và xét nghiệm định kỳ",
+            "Đặt nhầm ngày khám, xin hủy lịch",
+            "Tái khám kiểm tra chỉ số sinh hóa"
+        };
+
+        foreach (var wBn in warnHistoryTargets)
+        {
+            var statuses = new List<string> { "VangHen", "VangHen" };
+            if (wBn.SoLanVangHen >= 3) statuses.Add("VangHen");
+            statuses.Add("DaKham");
+            statuses.Add("DaHuy");
+
+            var usedDatesForWarn = new HashSet<DateOnly>();
+            for (int hIdx = 0; hIdx < statuses.Count; hIdx++)
+            {
+                var freeHistSlot = khungGioList
+                    .FirstOrDefault(k => k.LoaiKhungGio == "DatHen"
+                                      && k.TrangThai == "ConTrong"
+                                      && !usedHistSlotIds.Contains(k.MaKhungGio)
+                                      && !usedDatesForWarn.Contains(caTrucList.First(c => c.MaCa == k.MaCa).NgayTruc));
+                if (freeHistSlot == null) break;
+
+                usedHistSlotIds.Add(freeHistSlot.MaKhungGio);
+
+                var ca = caTrucList.First(c => c.MaCa == freeHistSlot.MaCa);
+                usedDatesForWarn.Add(ca.NgayTruc);
+                var st = statuses[hIdx];
+                if (st != "DaHuy") freeHistSlot.TrangThai = "DaDat";
+
+                bookingGlobalSeq++;
+                warnHistPhieus.Add(new PhieuDatHen
+                {
+                    MaDatHen         = $"BK{ca.NgayTruc:yyMMdd}-{bookingGlobalSeq:D4}",
+                    KenhDatLich      = hIdx % 2 == 0 ? "Online" : "DienThoai",
+                    LyDoKhamSoBo     = warnHistReasons[hIdx % warnHistReasons.Length],
+                    ThoiGianTaoPhieu = ca.NgayTruc.ToDateTime(new TimeOnly(9, 0)).AddDays(-1),
+                    GuiNhacLich      = true,
+                    TrangThaiHen     = st,
+                    MaBenhNhan       = wBn.MaBenhNhan,
+                    MaNguoiTao       = adminUser.MaTaiKhoan,
+                    MaKhungGio       = freeHistSlot.MaKhungGio
+                });
+            }
+        }
+
+        if (warnHistPhieus.Count > 0)
+        {
+            db.PhieuDatHens.AddRange(warnHistPhieus);
+            await db.SaveChangesAsync();
+
+            var warnHistStts = new List<PhieuSoThuTu>();
+            foreach (var ph in warnHistPhieus.Where(p => p.TrangThaiHen == "DaKham"))
+            {
+                var slot = khungGioList.First(k => k.MaKhungGio == ph.MaKhungGio);
+                var ca = caTrucList.First(c => c.MaCa == slot.MaCa);
+                var checkIn = ca.NgayTruc.ToDateTime(slot.GioBatDau).AddMinutes(-10);
+                var goiSo = checkIn.AddMinutes(12);
+                var batDau = goiSo.AddMinutes(2);
+                var hoanTat = batDau.AddMinutes(15);
+
+                int nextStt = histSeqByDate.GetValueOrDefault(ca.NgayTruc, 0) + 1;
+                histSeqByDate[ca.NgayTruc] = nextStt;
+
+                warnHistStts.Add(new PhieuSoThuTu
+                {
+                    SoThuTu            = nextStt,
+                    NgayCapSo          = ca.NgayTruc,
+                    LoaiKhach          = "DatTruoc",
+                    MucUuTien          = 1,
+                    GioHen             = slot.GioBatDau,
+                    ThoiGianCheckIn    = checkIn,
+                    ThoiGianGoiSo      = goiSo,
+                    ThoiGianBatDauKham = batDau,
+                    ThoiGianHoanTat    = hoanTat,
+                    SoLanGoi           = 1,
+                    TrangThaiPhieu     = "HoanTat",
+                    MaPhong            = ca.MaPhong,
+                    MaBenhNhan         = ph.MaBenhNhan,
+                    MaPhieuHen         = ph.MaPhieuHen
+                });
+            }
+            if (warnHistStts.Count > 0)
+            {
+                db.PhieuSoThuTus.AddRange(warnHistStts);
+                await db.SaveChangesAsync();
+            }
+        }
+
         // ══════════════════════════════════════════════════════════════
         // 8. SEED CA TRỰC 2 NGÀY (Today và Today + 1)
         // 10 Bác sĩ / 10 Phòng khám, MỖI NGÀY ĐỦ 3 CA (Sáng, Chiều, Tối)
@@ -579,8 +759,8 @@ public static class DbInitializer
         slotBn1D1.TrangThai = "DaDat";
         bookedPatientPerDay.Add((bn1.MaBenhNhan, futureDates[0]));
 
-        // benhnhan02: Today + 1 (Phòng 3, Chiều 15:00)
-        var slotBn2D1 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[0] && k.CaTruc.MaPhong == p3.MaPhong && k.CaTruc.CaLamViec == "Chieu" && k.GioBatDau == new TimeOnly(15, 0));
+        // benhnhan02: Today + 1 (Phòng 5 - Da liễu, Chiều 15:00)
+        var slotBn2D1 = denseKhungGios.First(k => k.CaTruc.NgayTruc == futureDates[0] && k.CaTruc.MaPhong == p5.MaPhong && k.CaTruc.CaLamViec == "Chieu" && k.GioBatDau == new TimeOnly(15, 0));
         bookingGlobalSeq++;
         futurePhieuHenList.Add(new PhieuDatHen
         {
@@ -655,7 +835,7 @@ public static class DbInitializer
                 string trangThaiHen;
                 if (chosenBn.SoLanVangHen >= 2)
                 {
-                    trangThaiHen = "ChoXacNhan";
+                    trangThaiHen = "DaXacNhan";
                     slot.TrangThai = "DaDat";
                 }
                 else if (bookingGlobalSeq % 10 == 0)
@@ -899,7 +1079,7 @@ public static class DbInitializer
                     LyDoKhamSoBo     = "Tái khám chuyên khoa theo lịch hẹn",
                     ThoiGianTaoPhieu = now.AddHours(-1),
                     GuiNhacLich      = true,
-                    TrangThaiHen     = "ChoXacNhan",
+                    TrangThaiHen     = "DaXacNhan",
                     MaBenhNhan       = bnWarn.MaBenhNhan,
                     MaNguoiTao       = adminUser.MaTaiKhoan,
                     MaKhungGio       = slotWarn.MaKhungGio
@@ -955,7 +1135,7 @@ public static class DbInitializer
         }
 
         var minUpcomingTime = TimeOnly.FromDateTime(now.AddMinutes(30));
-        var bn1Rooms = new[] { p1.MaPhong, p2.MaPhong };
+        var bn1Rooms = new[] { p1.MaPhong, p3.MaPhong };
         foreach (var maPhong in bn1Rooms)
         {
             var upcomingSlot = denseKhungGios
@@ -1037,7 +1217,79 @@ public static class DbInitializer
         db.PhieuSoThuTus.AddRange(todayPhieuSttList);
         await db.SaveChangesAsync();
 
-        // Đồng bộ cập nhật lại các KhungGio có trạng thái DaDat / TamKhoa
+        var shiftTemplates = new (string Ca, TimeOnly Start, TimeOnly End, int SlotMinutes)[]
+        {
+            ("Sang",  new TimeOnly(7, 30),  new TimeOnly(11, 30), 15),
+            ("Chieu", new TimeOnly(13, 30), new TimeOnly(17, 30), 15),
+            ("Toi",   new TimeOnly(18, 0),  new TimeOnly(20, 0),  20),
+        };
+
+        var extraCaTrucs = new List<CaTruc>();
+        foreach (var roomGroup in extraDoctors.Where(x => !x.IsRoom2Lead).GroupBy(x => x.MaPhong))
+        {
+            int maPhong = roomGroup.Key;
+            var docs = roomGroup.ToList();
+            int slotCursor = 0;
+
+            foreach (var doc in docs)
+            {
+                for (int s = 0; s < 2; s++)
+                {
+                    int dayOffset = 2 + (slotCursor / shiftTemplates.Length);
+                    var tmpl = shiftTemplates[slotCursor % shiftTemplates.Length];
+                    slotCursor++;
+
+                    extraCaTrucs.Add(new CaTruc
+                    {
+                        MaBacSi              = doc.Bs.MaBacSi,
+                        MaPhong              = maPhong,
+                        NgayTruc             = today.AddDays(dayOffset),
+                        CaLamViec            = tmpl.Ca,
+                        GioBatDauCa          = tmpl.Start,
+                        GioKetThucCa         = tmpl.End,
+                        ThoiLuongMoiKhungGio = tmpl.SlotMinutes,
+                        TrangThaiCa          = "MoKham"
+                    });
+                }
+            }
+        }
+        db.CaTrucs.AddRange(extraCaTrucs);
+        await db.SaveChangesAsync();
+
+        var extraKhungGios = new List<KhungGio>();
+        foreach (var ca in extraCaTrucs)
+        {
+            var cur = ca.GioBatDauCa;
+            int idx = 0;
+            while (cur.AddMinutes(ca.ThoiLuongMoiKhungGio) <= ca.GioKetThucCa)
+            {
+                idx++;
+                bool isKhungDem = (idx % 4 == 0);
+                var next = cur.AddMinutes(ca.ThoiLuongMoiKhungGio);
+                extraKhungGios.Add(new KhungGio
+                {
+                    MaCa         = ca.MaCa,
+                    GioBatDau    = cur,
+                    GioKetThuc   = next,
+                    LoaiKhungGio = isKhungDem ? "KhungDem" : "DatHen",
+                    TrangThai    = "ConTrong"
+                });
+                cur = next;
+            }
+        }
+        db.KhungGios.AddRange(extraKhungGios);
+        await db.SaveChangesAsync();
+
+        var vangCountByBn = await db.PhieuDatHens
+            .Where(p => p.TrangThaiHen == "VangHen")
+            .GroupBy(p => p.MaBenhNhan)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+        foreach (var bn in await db.BenhNhans.ToListAsync())
+        {
+            bn.SoLanVangHen = vangCountByBn.GetValueOrDefault(bn.MaBenhNhan, 0);
+        }
         await db.SaveChangesAsync();
     }
 

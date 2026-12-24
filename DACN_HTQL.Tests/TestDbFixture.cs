@@ -8,7 +8,7 @@ namespace DACN_HTQL.Tests;
 
 public static class TestDbFixture
 {
-    public const string ConnectionString = "Server=.\\SQLEXPRESS;Database=DACN_HTQL;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;";
+    public const string ConnectionString = "Server=(localdb)\\MSSQLLocalDB;Database=DACN_HTQL;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;";
 
     private static readonly object _lock = new();
     private static bool _initialized = false;

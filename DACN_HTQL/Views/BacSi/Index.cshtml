@@ -259,7 +259,7 @@ input[type=range].bt-slider {
                     _ => ""
                 };
                 <div class="hd-row @rowCls">
-                    <span class="hd-row__gio">@(h.GioHen ?? "—")</span>
+                    <span class="hd-row__gio">@(h.GioHen ?? "—")@if (h.LaGioDuKien) { <span class="text-xs text-muted">(dự kiến)</span> }</span>
                     <span class="hd-row__num">Mã số @h.SoThuTu</span>
                     <span class="hd-row__ten">@h.TenBenhNhan</span>
                 </div>
@@ -528,8 +528,11 @@ function _renderPhongPanel(p) {
             container.innerHTML = p.hangDoi.map(h => {
                 const rowCls = h.trangThaiPhieu === 'DangGoi' ? 'hd-row--goi'
                              : h.trangThaiPhieu === 'DangKham' ? 'hd-row--kham' : '';
+                const gioHtml = h.gioHen
+                    ? (h.laGioDuKien ? `${_esc(h.gioHen)} <span class="text-xs text-muted">(dự kiến)</span>` : _esc(h.gioHen))
+                    : '—';
                 return `<div class="hd-row ${rowCls}">
-                    <span class="hd-row__gio">${_esc(h.gioHen ?? '—')}</span>
+                    <span class="hd-row__gio">${gioHtml}</span>
                     <span class="hd-row__num">Mã số ${_esc(h.soThuTu)}</span>
                     <span class="hd-row__ten">${_esc(h.tenBenhNhan)}</span>
                 </div>`;

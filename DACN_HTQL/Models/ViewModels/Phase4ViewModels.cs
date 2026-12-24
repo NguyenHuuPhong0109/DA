@@ -6,8 +6,10 @@ namespace DACN_HTQL.Models.ViewModels;
 
 public class LeTanIndexVM
 {
-    public List<PhieuSoThuTu> HangDoi       { get; set; } = new();
-    public List<PhieuDatHen>  ChoXacNhan    { get; set; } = new();
+    public List<PhieuSoThuTu> HangDoi             { get; set; } = new();
+    public List<PhieuDatHen>  ChoXacNhan          { get; set; } = new();
+    public List<PhieuDatHen>  KhachCanhBaoDatHen { get; set; } = new();
+    public Dictionary<int, TimeOnly> GioDuKienMap { get; set; } = new();
     public int?    MaPhongDangChon           { get; set; }
     public DateOnly NgayHienTai              { get; set; }
     // stats
@@ -66,6 +68,7 @@ public class HangDoiPhieuVM
     public string TenBenhNhan    { get; set; } = "";
     public string TrangThaiPhieu { get; set; } = "";
     public string? GioHen        { get; set; }
+    public bool   LaGioDuKien    { get; set; }
     public int    SoLanGoi       { get; set; }
     public int    MucUuTien      { get; set; }
     public string LoaiKhach      { get; set; } = "";

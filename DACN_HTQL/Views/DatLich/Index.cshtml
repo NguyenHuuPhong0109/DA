@@ -66,8 +66,10 @@
             <div class="form-group" style="max-width:280px">
                 <label class="form-label">Chọn ngày khám</label>
                 <input type="date" id="ngayKham" class="form-control font-mono"
+                       autocomplete="off"
+                       data-today="@DateTime.Today.ToString("yyyy-MM-dd")"
                        min="@DateTime.Today.ToString("yyyy-MM-dd")"
-                       value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")"
+                       value="@DateTime.Today.ToString("yyyy-MM-dd")"
                        onchange="layDanhSachBacSi()" />
             </div>
 
@@ -144,13 +146,23 @@ function xoaTrangKhungGio() {
     _khungGio = { id: null, phienBan: '' };
 }
 
-// Reset sạch toàn bộ trạng thái bước 2 & 3 (dùng khi quay lại bước 1 / chọn chuyên khoa mới)
+function resetNgayKham() {
+    const inp = $id('ngayKham');
+    if (!inp) return;
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const today = inp.dataset.today || localToday;
+    inp.min = today;
+    inp.value = today;
+}
+
 function resetSpecialtyCards() {
     huyRequestBacSi();
     huyRequestSlot();
     _chuyenKhoa = { id: null, ten: '' };
     xoaTrangBacSi();
     xoaTrangKhungGio();
+    resetNgayKham();
     $id('tenChuyenKhoa').textContent = '';
     document.querySelectorAll('.specialty-card').forEach(c => {
         c.classList.remove('active', 'selected');
@@ -190,11 +202,11 @@ function quayLai(n) {
 
 function chonChuyenKhoa(id, ten) {
     id = Number(id);
-    // Reset sạch + hủy mọi fetch dở dang TRƯỚC khi áp dụng chuyên khoa mới
     huyRequestBacSi();
     huyRequestSlot();
     xoaTrangBacSi();
     xoaTrangKhungGio();
+    resetNgayKham();
 
     _chuyenKhoa = { id, ten };
     document.querySelectorAll('.specialty-card').forEach(c => {

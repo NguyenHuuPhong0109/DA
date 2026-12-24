@@ -160,7 +160,7 @@ public class DatLichService
 
             // 6. BR-06: trạng thái ban đầu dựa vào CoCanhBao
             bn = await _db.BenhNhans.FindAsync(maBenhNhan);
-            var trangThaiHen = (bn?.CoCanhBao == true) ? "ChoXacNhan" : "DaXacNhan";
+            const string trangThaiHen = "DaXacNhan";
 
             // 7. Tạo PhieuDatHen
             var phieu = new PhieuDatHen

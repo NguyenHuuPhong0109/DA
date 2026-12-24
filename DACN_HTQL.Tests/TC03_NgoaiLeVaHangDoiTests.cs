@@ -798,4 +798,121 @@ public class TC03_NgoaiLeVaHangDoiTests
             await TestDbFixture.CleanupTestDataAsync(createdPhongId, soDienThoais: [sdt]);
         }
     }
+
+    [Fact]
+    public async Task DatLich_BenhNhanCoCanhBao_TuDongDaXacNhan_VaGiuCoCanhBao()
+    {
+        using var db = TestDbFixture.CreateContext();
+        var datLichService = new DatLichService(db);
+        var caTrucService = new CaTrucService(db);
+        var sdt = "0997766554";
+        int? createdPhongId = null;
+
+        try
+        {
+            var bacSi = await db.BacSis.FirstAsync();
+            var admin = await db.TaiKhoans.FirstAsync(t => t.TenTaiKhoan == "admin");
+            var phong = new PhongKham
+            {
+                TenPhong = "PhongTestCB_" + Guid.NewGuid().ToString("N")[..6],
+                ViTri = "Tầng 1",
+                MaChuyenKhoa = bacSi.MaChuyenKhoa,
+                TrangThai = "HoatDong"
+            };
+            db.PhongKhams.Add(phong);
+            await db.SaveChangesAsync();
+            createdPhongId = phong.MaPhong;
+
+            var bn = new BenhNhan
+            {
+                TenBenhNhan = "Trần Cảnh Báo",
+                SoDienThoai = sdt,
+                NamSinh = 1991,
+                GioiTinh = "Nam",
+                SoLanVangHen = 2
+            };
+            db.BenhNhans.Add(bn);
+            await db.SaveChangesAsync();
+
+            var bnReload = await db.BenhNhans.AsNoTracking().FirstAsync(b => b.MaBenhNhan == bn.MaBenhNhan);
+            Assert.True(bnReload.CoCanhBao);
+
+            var ca = new CaTruc
+            {
+                MaBacSi = bacSi.MaBacSi,
+                MaPhong = phong.MaPhong,
+                NgayTruc = DateOnly.FromDateTime(DateTime.Today.AddDays(2)),
+                CaLamViec = "CaCB_" + Guid.NewGuid().ToString("N")[..6],
+                GioBatDauCa = new TimeOnly(8, 0),
+                GioKetThucCa = new TimeOnly(10, 0),
+                ThoiLuongMoiKhungGio = 15
+            };
+            db.CaTrucs.Add(ca);
+            await db.SaveChangesAsync();
+
+            var slots = caTrucService.SinhKhungGio(ca, tanSuatKhungDem: 3);
+            db.KhungGios.AddRange(slots);
+            await db.SaveChangesAsync();
+
+            var slot = slots.First(s => s.LoaiKhungGio == "DatHen");
+            var (ok, loiMsg, phieu) = await datLichService.DatLichAsync(
+                slot.MaKhungGio, slot.PhienBanDong, bn.MaBenhNhan, admin.MaTaiKhoan, "Khám kiểm tra", false);
+
+            Assert.True(ok, loiMsg);
+            Assert.NotNull(phieu);
+            Assert.Equal("DaXacNhan", phieu!.TrangThaiHen);
+            Assert.True((await db.BenhNhans.AsNoTracking().FirstAsync(b => b.MaBenhNhan == bn.MaBenhNhan)).CoCanhBao);
+        }
+        finally
+        {
+            await TestDbFixture.CleanupTestDataAsync(createdPhongId, soDienThoais: [sdt]);
+        }
+    }
+
+    [Fact]
+    public async Task LeTan_LichSuBenhNhan_TraVeDuLichSuTheoThuTuMoiNhat()
+    {
+        using var db = TestDbFixture.CreateContext();
+        var hangDoiService = new HangDoiService(db);
+        var controller = new DACN_HTQL.Controllers.LeTanController(db, hangDoiService);
+
+        var bnCanhBao = await db.BenhNhans.FirstAsync(b => b.SoDienThoai == "0988000101");
+        var res = await controller.LichSuBenhNhan(bnCanhBao.MaBenhNhan);
+        var jsonRes = Assert.IsType<Microsoft.AspNetCore.Mvc.JsonResult>(res);
+
+        var json = System.Text.Json.JsonSerializer.Serialize(jsonRes.Value);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var root = doc.RootElement;
+
+        var bnNode = root.GetProperty("benhNhan");
+        int reportedVang = bnNode.GetProperty("soLanVangHen").GetInt32();
+        Assert.True(reportedVang >= 2);
+
+        var lichSu = root.GetProperty("lichSu").EnumerateArray().ToList();
+        Assert.True(lichSu.Count >= 4);
+
+        var statuses = lichSu.Select(x => x.GetProperty("trangThaiHen").GetString()).ToList();
+        Assert.Equal(statuses.Count(s => s == "VangHen"), reportedVang);
+        Assert.Equal(bnCanhBao.SoLanVangHen, reportedVang);
+        Assert.All(lichSu, x => Assert.True(x.TryGetProperty("laHomNay", out _)));
+        Assert.Contains("VangHen", statuses);
+        Assert.Contains("DaKham", statuses);
+        Assert.Contains("DaHuy", statuses);
+
+        var warnPatients = await db.BenhNhans.AsNoTracking().Where(b => b.CoCanhBao).ToListAsync();
+        Assert.NotEmpty(warnPatients);
+        foreach (var wp in warnPatients)
+        {
+            int actualVang = await db.PhieuDatHens.CountAsync(p => p.MaBenhNhan == wp.MaBenhNhan && p.TrangThaiHen == "VangHen");
+            Assert.Equal(actualVang, wp.SoLanVangHen);
+        }
+
+        var dates = lichSu
+            .Select(x => DateOnly.ParseExact(x.GetProperty("ngayKham").GetString()!, "dd/MM/yyyy"))
+            .ToList();
+        for (int i = 1; i < dates.Count; i++)
+        {
+            Assert.True(dates[i - 1] >= dates[i], "Lịch sử phải sắp xếp ngày mới nhất lên đầu.");
+        }
+    }
 }

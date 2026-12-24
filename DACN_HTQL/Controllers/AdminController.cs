@@ -158,10 +158,13 @@ public class AdminController : Controller
     {
         ViewData["Title"]      = "Quản lý Phòng khám";
         ViewData["ActiveMenu"] = "PhongKham";
-        return View(await _db.PhongKhams
+        var list = (await _db.PhongKhams
             .Include(p => p.ChuyenKhoa)
-            .OrderBy(p => p.TenPhong)
-            .ToListAsync());
+            .ToListAsync())
+            .OrderBy(p => HangDoiService.TachSoPhong(p.TenPhong))
+            .ThenBy(p => p.MaPhong)
+            .ToList();
+        return View(list);
     }
 
     [HttpGet]
@@ -670,11 +673,13 @@ public class AdminController : Controller
 
     private async Task LoadPhongKhamListAsync(int? selected = null)
     {
-        var list = await _db.PhongKhams
+        var list = (await _db.PhongKhams
             .Where(p => p.TrangThai == "HoatDong")
             .Include(p => p.ChuyenKhoa)
-            .OrderBy(p => p.TenPhong)
-            .ToListAsync();
+            .ToListAsync())
+            .OrderBy(p => HangDoiService.TachSoPhong(p.TenPhong))
+            .ThenBy(p => p.MaPhong)
+            .ToList();
         ViewBag.PhongKhamList = new SelectList(
             list.Select(p => new
             {

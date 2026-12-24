@@ -8,28 +8,32 @@
     int maPhong        = Model.MaPhongDangChon ?? 0;
 }
 
-@* ── Thanh lọc: Chọn phòng + chuyên khoa ── *@
 <div class="page-toolbar">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-md);width:100%">
         <form method="get" action="/LeTan" class="toolbar-form" style="margin:0">
             <div class="form-row-inline">
                 <select name="maPhong" class="form-control form-control--sm"
-                        onchange="this.form.submit()" aria-label="Chọn phòng khám" style="min-width:200px">
-                    <option value="">— Chọn phòng khám —</option>
-                    @foreach (var p in thongKePhong)
+                        onchange="this.form.submit()" aria-label="Chọn chuyên khoa" style="min-width:230px">
+                    <option value="">— Chọn chuyên khoa —</option>
+                    @foreach (var grp in thongKePhong.GroupBy(p => p.TenChuyenKhoa))
                     {
-                        if (p.MaPhong == maPhong)
-                        {
-                            <option value="@p.MaPhong" selected>
-                                @p.TenPhong — @p.SoDangCho chờ
-                            </option>
-                        }
-                        else
-                        {
-                            <option value="@p.MaPhong">
-                                @p.TenPhong — @p.SoDangCho chờ
-                            </option>
-                        }
+                        <optgroup label="@grp.Key">
+                            @foreach (var p in grp)
+                            {
+                                if (p.MaPhong == maPhong)
+                                {
+                                    <option value="@p.MaPhong" selected>
+                                        @p.TenPhong — @p.SoDangCho chờ
+                                    </option>
+                                }
+                                else
+                                {
+                                    <option value="@p.MaPhong">
+                                        @p.TenPhong — @p.SoDangCho chờ
+                                    </option>
+                                }
+                            }
+                        </optgroup>
                     }
                 </select>
                 <span class="font-mono text-muted text-sm">
@@ -38,20 +42,33 @@
             </div>
         </form>
 
-        @* Khung check-in nhanh theo MaDatHen / SoDienThoai + Quét QR + Quét quá hạn *@
         <div class="btn-list">
             <button type="button"
-                    class="btn btn-sm btn-primary btn-qr-scan-mobile"
-                    onclick="moModalQuetQr()">
-                Quét QR Check-in
+                    class="btn-qr-icon"
+                    onclick="moModalQuetQr()"
+                    title="Quét QR Check-in"
+                    aria-label="Quét QR Check-in">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7"/>
+                    <rect x="14" y="3" width="7" height="7"/>
+                    <rect x="3" y="14" width="7" height="7"/>
+                    <path d="M14 14h3v3h-3z"/>
+                    <path d="M20 14v3h-3"/>
+                    <path d="M14 20h3v1"/>
+                    <path d="M20 20h1v1"/>
+                </svg>
             </button>
 
             <div class="checkin-nhanh-bar">
                 <input type="text" id="inp-checkin-nhanh" class="form-control form-control--sm font-mono"
-                       placeholder="Nhập mã BKxxxxxx hoặc SĐT..." autocomplete="off"
+                       placeholder="Nhập mã đặt hẹn hoặc SĐT..." autocomplete="off"
                        style="width:240px" oninput="traTimPhieuNhanh(this.value)" />
                 <div id="kq-checkin-nhanh" class="checkin-nhanh-popup" style="display:none"></div>
             </div>
+
+            <button type="button" class="btn btn-sm btn-lt-white" onclick="moModalVangLai()">
+                Tiếp nhận vãng lai
+            </button>
 
             <form method="post" asp-action="QuetQuaHanNgay" style="margin:0">
                 @Html.AntiForgeryToken()
@@ -66,9 +83,21 @@
 
 @if (!Model.MaPhongDangChon.HasValue)
 {
-    @* Hiển thị lưới phòng + tổng quan khi chưa chọn phòng *@
     <section style="margin-top:var(--space-lg)">
-        <h2 class="section-heading">Tổng quan hàng đợi phòng khám</h2>
+        <div class="overview-head-row">
+            <h2 class="section-heading" style="margin-bottom:0">Tổng quan hàng đợi phòng khám</h2>
+            <div id="lt-canhbao-wrap">
+            @if (Model.KhachCanhBaoDatHen.Any())
+            {
+                <div class="canhbao-notice-card">
+                    <span class="canhbao-notice-card__text">Có khách hàng thường xuyên vắng hẹn đặt hẹn.</span>
+                    <button type="button" class="btn btn-sm btn-lt-white" onclick="moModalCanhBao()">
+                        Xem danh sách (@Model.KhachCanhBaoDatHen.Count)
+                    </button>
+                </div>
+            }
+            </div>
+        </div>
         @if (!thongKePhong.Any())
         {
             <p class="empty-notice" style="color:var(--color-muted);padding:var(--space-xl) 0;text-align:center">
@@ -81,8 +110,8 @@
                 @foreach (var p in thongKePhong)
                 {
                     <a href="/LeTan?maPhong=@p.MaPhong" class="phong-card @(p.SoDangCho > 5 ? "phong-card--busy" : "")">
-                        <div class="phong-card__ten">@p.TenPhong</div>
-                        <div class="phong-card__ck">@p.TenChuyenKhoa</div>
+                        <div class="phong-card__ck-top">@p.TenChuyenKhoa</div>
+                        <div class="phong-card__ten-sub">@p.TenPhong</div>
                         <div class="phong-card__stats">
                             <span class="phong-card__num font-mono">@p.SoDangCho</span>
                             <span class="phong-card__label">đang chờ</span>
@@ -163,7 +192,7 @@ else
                                     "DangCho"  => "Đang chờ",
                                     "DangGoi"  => "Đang gọi",
                                     "DangKham" => "Đang khám",
-                                    "QuaLuot"  => "Quá lượt",
+                                    "QuaLuot"  => "Qua lượt",
                                     "HoanTat"  => "Hoàn tất",
                                     _ => h.TrangThaiPhieu
                                 };
@@ -172,9 +201,7 @@ else
                                     2 => "Trễ hẹn",
                                     _ => "Khách trực tiếp"
                                 };
-                                var coCanhBao = h.BenhNhan?.CoCanhBao == true;
-
-                                <tr class="@(coCanhBao ? "row--canh-bao" : "")">
+                                <tr>
                                     <td>
                                         <span class="font-mono queue-num--sm" style="color:#0F172A;font-variant-numeric:tabular-nums">
                                             @h.SoThuTu
@@ -182,42 +209,25 @@ else
                                     </td>
                                     <td>
                                         <strong>@h.BenhNhan?.TenBenhNhan</strong>
-                                        @if (coCanhBao)
-                                        {
-                                            <span class="warn-icon-inline" title="Bệnh nhân có cảnh báo vắng hẹn (@h.BenhNhan?.SoLanVangHen lần)">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                                                    <line x1="12" y1="9" x2="12" y2="13"/>
-                                                    <line x1="12" y1="17" x2="12.01" y2="17"/>
-                                                </svg>
-                                            </span>
-                                        }
                                     </td>
                                     <td class="text-xs text-muted">@loaiLabel</td>
                                     <td class="font-mono">
-                                        @(h.GioHen.HasValue ? h.GioHen.Value.ToString(@"HH\:mm") : "—")
+                                        @if (h.GioHen.HasValue)
+                                        {
+                                            @h.GioHen.Value.ToString(@"HH\:mm")
+                                        }
+                                        else if (Model.GioDuKienMap.TryGetValue(h.MaPhieu, out var gioDk))
+                                        {
+                                            @gioDk.ToString(@"HH\:mm") <span class="text-xs text-muted">(dự kiến)</span>
+                                        }
+                                        else
+                                        {
+                                            @:—
+                                        }
                                     </td>
                                     <td><span class="badge @badgeCls">@tenTT</span></td>
                                     <td style="text-align:right">
                                         <div class="btn-list btn-list-end">
-                                            @if (h.TrangThaiPhieu == "DangCho")
-                                            {
-                                                <form method="post" action="/LeTan/BatDauKham" style="margin:0">
-                                                    @Html.AntiForgeryToken()
-                                                    <input type="hidden" name="maPhieu" value="@h.MaPhieu" />
-                                                    <input type="hidden" name="maPhong" value="@maPhong" />
-                                                    <button type="submit" class="btn btn-sm btn-lt-white">Vào khám</button>
-                                                </form>
-                                            }
-                                            @if (h.TrangThaiPhieu == "DangKham")
-                                            {
-                                                <form method="post" action="/LeTan/HoanTat" style="margin:0">
-                                                    @Html.AntiForgeryToken()
-                                                    <input type="hidden" name="maPhieu" value="@h.MaPhieu" />
-                                                    <input type="hidden" name="maPhong" value="@maPhong" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Hoàn tất</button>
-                                                </form>
-                                            }
                                             @if (h.TrangThaiPhieu == "QuaLuot")
                                             {
                                                 <form method="post" action="/LeTan/KhoiPhuc" style="margin:0">
@@ -269,56 +279,6 @@ else
                 </form>
             </div>
 
-            @* Phiếu hẹn chờ xác nhận *@
-            <div id="lt-choxacnhan-wrap">
-            @if (Model.ChoXacNhan.Any())
-            {
-                <div class="side-card">
-                    <h3 class="side-card__title">
-                        Chờ xác nhận
-                        <span class="badge badge--vang-hen" style="margin-left:4px">@Model.SoChoXacNhan</span>
-                    </h3>
-                    <div class="phieu-list">
-                        @foreach (var p in Model.ChoXacNhan)
-                        {
-                            <div class="phieu-item @(p.BenhNhan?.CoCanhBao == true ? "phieu-item--canh-bao" : "")">
-                                <div class="phieu-item__head">
-                                    <span class="font-mono" style="font-size:var(--text-sm);font-weight:700;color:var(--color-primary)">
-                                        @p.MaDatHen
-                                    </span>
-                                    @if (p.BenhNhan?.CoCanhBao == true)
-                                    {
-                                        <span class="badge badge--canh-bao"
-                                              title="Đã vắng hẹn @p.BenhNhan?.SoLanVangHen lần">
-                                            &#9888; Cảnh báo
-                                        </span>
-                                    }
-                                </div>
-                                <div class="phieu-item__name">@p.BenhNhan?.TenBenhNhan</div>
-                                <div class="phieu-item__time font-mono">
-                                    @p.KhungGio?.GioBatDau.ToString(@"HH\:mm")
-                                    — @p.KhungGio?.CaTruc?.BacSi?.HoTenBacSi
-                                </div>
-                                <div class="btn-list" style="margin-top:var(--space-xs)">
-                                    <form method="post" action="/LeTan/XacNhanPhieu" style="display:inline;margin:0">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="maPhieuHen" value="@p.MaPhieuHen" />
-                                        <input type="hidden" name="maPhong"    value="@maPhong" />
-                                        <button type="submit" class="btn btn-sm btn-success">Xác nhận</button>
-                                    </form>
-                                    <form method="post" action="/LeTan/CheckIn" style="display:inline;margin:0">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="maPhieuHen" value="@p.MaPhieuHen" />
-                                        <input type="hidden" name="maPhong"    value="@maPhong" />
-                                        <button type="submit" class="btn btn-sm btn-primary">Check-in</button>
-                                    </form>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                </div>
-            }
-            </div>
         </aside>
     </div>
 
@@ -633,16 +593,131 @@ document.addEventListener('keydown', (e) => {
     }
 });
 </script>
+@{
+    var initPhongJson = System.Text.Json.JsonSerializer.Serialize(thongKePhong.Select(p => new
+    {
+        maPhong       = p.MaPhong,
+        tenPhong      = p.TenPhong,
+        maChuyenKhoa  = p.MaChuyenKhoa,
+        tenChuyenKhoa = p.TenChuyenKhoa,
+        soDangCho     = p.SoDangCho,
+        soDangGoi     = p.SoDangGoi
+    }));
+    var initCanhBao = Model.KhachCanhBaoDatHen.Select(p =>
+    {
+        var hocVi = p.KhungGio?.CaTruc?.BacSi?.HocVi ?? "";
+        var hoTen = p.KhungGio?.CaTruc?.BacSi?.HoTenBacSi ?? "";
+        var tenBacSiHienThi = !string.IsNullOrWhiteSpace(hocVi) ? $"{hocVi} {hoTen}".Trim() : $"BS. {hoTen}".Trim();
+        var trangThaiHienTai = p.PhieuSoThuTu != null
+            ? p.PhieuSoThuTu.TrangThaiPhieu switch
+            {
+                "DangCho"  => "Đang chờ",
+                "DangGoi"  => "Đang gọi",
+                "DangKham" => "Đang khám",
+                "HoanTat"  => "Hoàn tất",
+                "QuaLuot"  => "Qua lượt",
+                _          => p.PhieuSoThuTu.TrangThaiPhieu
+            }
+            : p.TrangThaiHen switch
+            {
+                "DaXacNhan"  => "Đã xác nhận",
+                "DaCheckIn"  => "Đã check-in",
+                "ChoXacNhan" => "Chờ xác nhận",
+                _            => p.TrangThaiHen
+            };
+        return new
+        {
+            maBenhNhan      = p.MaBenhNhan,
+            maPhieuHen      = p.MaPhieuHen,
+            maDatHen        = p.MaDatHen,
+            tenBenhNhan     = p.BenhNhan?.TenBenhNhan ?? "",
+            soDienThoai     = p.BenhNhan?.SoDienThoai ?? "",
+            gioHen          = p.KhungGio?.GioBatDau.ToString(@"HH\:mm") ?? "",
+            tenChuyenKhoa   = p.KhungGio?.CaTruc?.BacSi?.ChuyenKhoa?.TenChuyenKhoa ?? "",
+            tenPhong        = p.KhungGio?.CaTruc?.PhongKham?.TenPhong ?? "",
+            tenBacSiHienThi = tenBacSiHienThi,
+            soLanVangHen    = p.BenhNhan?.SoLanVangHen ?? 0,
+            trangThaiHienTai = trangThaiHienTai
+        };
+    });
+}
+<script type="application/json" id="lt-phong-init">@Html.Raw(initPhongJson)</script>
+<script type="application/json" id="lt-canhbao-init">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(initCanhBao))</script>
+<div class="cb-modal-overlay" id="modal-canhbao-dathen" role="dialog" aria-modal="true" aria-labelledby="cb-modal-title">
+    <div class="cb-modal" id="cb-modal-box">
+        <div class="cb-modal__head">
+            <div style="display:flex;align-items:center;gap:10px">
+                <button type="button" id="cb-btn-back" class="btn btn-sm btn-lt-white" style="display:none" onclick="quayLaiDanhSachCanhBao()">
+                    Quay lại danh sách
+                </button>
+                <h3 class="cb-modal__title" id="cb-modal-title">Theo dõi khách thường xuyên vắng hẹn (Hôm nay)</h3>
+            </div>
+            <button type="button" class="btn btn-sm btn-lt-white" onclick="dongModalCanhBao()">Đóng</button>
+        </div>
+        <div class="cb-modal__body">
+            <div id="cb-view-list" class="phieu-list"></div>
+            <div id="cb-view-detail" style="display:none"></div>
+        </div>
+    </div>
+</div>
+<div class="cb-modal-overlay" id="modal-vanglai-chung" role="dialog" aria-modal="true" aria-labelledby="vl-modal-title">
+    <div class="cb-modal" style="max-width:460px">
+        <div class="cb-modal__head">
+            <h3 class="cb-modal__title" id="vl-modal-title">Tiếp nhận khách vãng lai</h3>
+            <button type="button" class="btn btn-sm btn-lt-white" onclick="dongModalVangLai()">Đóng</button>
+        </div>
+        <div class="cb-modal__body">
+            @Html.AntiForgeryToken()
+            <div class="form-group" style="margin-bottom:12px">
+                <label class="form-label" for="vl-hoten">Họ tên</label>
+                <input type="text" id="vl-hoten" class="form-control"
+                       placeholder="Nhập họ và tên..." autocomplete="off" />
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+                <label class="form-label" for="vl-sdt">Số điện thoại</label>
+                <input type="text" id="vl-sdt" class="form-control font-mono"
+                       placeholder="Nhập số điện thoại..." autocomplete="off"
+                       oninput="traCuuSdtVangLai(this.value)" />
+                <div id="vl-hoten-preview" style="font-size:var(--text-xs);color:#475569;margin-top:4px;min-height:16px"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:12px">
+                <label class="form-label" for="vl-chuyenkhoa">Chuyên khoa</label>
+                <select id="vl-chuyenkhoa" class="form-control" onchange="capNhatPhongVangLai()"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:16px">
+                <label class="form-label" for="vl-phong">Phòng khám (tự chọn phòng ít chờ hơn)</label>
+                <select id="vl-phong" class="form-control"></select>
+            </div>
+            <div id="vl-result" style="display:none;margin-bottom:12px"></div>
+            <button type="button" id="vl-btn-submit" class="btn btn-primary" style="width:100%" onclick="guiCapSoVangLai()">
+                Cấp số vãng lai
+            </button>
+            <div id="vl-post-actions" class="vl-post-actions" style="display:none">
+                <button type="button" class="btn btn-vl-close" onclick="dongModalVangLai()">Đóng</button>
+                <button type="button" class="btn btn-vl-continue" onclick="tiepTucVangLai()">Tiếp tục</button>
+            </div>
+        </div>
+    </div>
+</div>
 <script src="~/lib/signalr/signalr.min.js"></script>
 <script>
 const _ltMaPhong = @maPhong;
 const _ltCsrf = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+let _ltThongKePhong = [];
+try {
+    const pEl = document.getElementById('lt-phong-init');
+    if (pEl) _ltThongKePhong = JSON.parse(pEl.textContent) || [];
+} catch {}
 
 function _ltEsc(s) {
     return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 function _ltRenderRooms(thongKePhong) {
+    if (Array.isArray(thongKePhong)) {
+        _ltThongKePhong = thongKePhong;
+    }
+
     const sel = document.querySelector('select[name="maPhong"]');
     if (sel && Array.isArray(thongKePhong)) {
         for (const p of thongKePhong) {
@@ -655,8 +730,8 @@ function _ltRenderRooms(thongKePhong) {
     if (grid && Array.isArray(thongKePhong)) {
         grid.innerHTML = thongKePhong.map(p => `
             <a href="/LeTan?maPhong=${p.maPhong}" class="phong-card ${p.soDangCho > 5 ? 'phong-card--busy' : ''}">
-                <div class="phong-card__ten">${_ltEsc(p.tenPhong)}</div>
-                <div class="phong-card__ck">${_ltEsc(p.tenChuyenKhoa)}</div>
+                <div class="phong-card__ck-top">${_ltEsc(p.tenChuyenKhoa)}</div>
+                <div class="phong-card__ten-sub">${_ltEsc(p.tenPhong)}</div>
                 <div class="phong-card__stats">
                     <span class="phong-card__num font-mono">${p.soDangCho}</span>
                     <span class="phong-card__label">đang chờ</span>
@@ -664,6 +739,153 @@ function _ltRenderRooms(thongKePhong) {
                 ${p.soDangGoi > 0 ? `<div class="badge badge--da-xac-nhan" style="margin-top:var(--space-xs)">Đang gọi: ${p.soDangGoi}</div>` : ''}
             </a>
         `).join('');
+    }
+}
+
+let _vlTimer;
+function resetModalVangLai() {
+    document.getElementById('vl-hoten').value = '';
+    document.getElementById('vl-sdt').value = '';
+    document.getElementById('vl-hoten-preview').textContent = '';
+    const resEl = document.getElementById('vl-result');
+    if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
+    document.getElementById('vl-btn-submit').style.display = '';
+    document.getElementById('vl-post-actions').style.display = 'none';
+}
+
+function moModalVangLai() {
+    resetModalVangLai();
+    const selCk = document.getElementById('vl-chuyenkhoa');
+    const seen = new Set();
+    const ckList = [];
+    for (const p of _ltThongKePhong) {
+        if (!seen.has(p.maChuyenKhoa)) {
+            seen.add(p.maChuyenKhoa);
+            ckList.push({ id: p.maChuyenKhoa, ten: p.tenChuyenKhoa });
+        }
+    }
+    selCk.innerHTML = ckList.map(c => `<option value="${c.id}">${_ltEsc(c.ten)}</option>`).join('');
+
+    if (_ltMaPhong > 0) {
+        const curRoom = _ltThongKePhong.find(p => p.maPhong === _ltMaPhong);
+        if (curRoom) selCk.value = String(curRoom.maChuyenKhoa);
+    }
+    capNhatPhongVangLai();
+    document.getElementById('modal-vanglai-chung')?.classList.add('is-open');
+    setTimeout(() => document.getElementById('vl-hoten')?.focus(), 50);
+}
+
+function dongModalVangLai() {
+    document.getElementById('modal-vanglai-chung')?.classList.remove('is-open');
+    resetModalVangLai();
+}
+
+function tiepTucVangLai() {
+    const resEl = document.getElementById('vl-result');
+    if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
+    document.getElementById('vl-post-actions').style.display = 'none';
+    document.getElementById('vl-btn-submit').style.display = '';
+    document.getElementById('vl-hoten')?.focus();
+}
+
+function capNhatPhongVangLai() {
+    const ckId = Number(document.getElementById('vl-chuyenkhoa').value);
+    const selPhong = document.getElementById('vl-phong');
+    const rooms = _ltThongKePhong.filter(p => p.maChuyenKhoa === ckId);
+    selPhong.innerHTML = rooms.map(p => `<option value="${p.maPhong}">${_ltEsc(p.tenPhong)} (${p.soDangCho} chờ)</option>`).join('');
+
+    if (rooms.length > 0) {
+        let best = rooms[0];
+        for (const r of rooms) {
+            if (r.soDangCho < best.soDangCho) best = r;
+        }
+        selPhong.value = String(best.maPhong);
+    }
+}
+
+function traCuuSdtVangLai(val) {
+    clearTimeout(_vlTimer);
+    const preview = document.getElementById('vl-hoten-preview');
+    const hoTenInp = document.getElementById('vl-hoten');
+    const clean = (val || '').trim();
+    if (clean.length < 9) { preview.textContent = ''; return; }
+
+    _vlTimer = setTimeout(async () => {
+        try {
+            const res = await fetch(`/LeTan/TraCuuBenhNhan?sdt=${encodeURIComponent(clean)}`);
+            const bn = await res.json();
+            if (bn && bn.tenBenhNhan) {
+                if (!hoTenInp.value.trim()) {
+                    hoTenInp.value = bn.tenBenhNhan;
+                }
+                preview.textContent = `Khách quen: ${bn.tenBenhNhan}` + (bn.coCanhBao ? ` (vắng hẹn ${bn.soLanVangHen} lần)` : '');
+            } else {
+                preview.textContent = 'Khách mới — hệ thống sẽ tự tạo hồ sơ.';
+            }
+        } catch {
+            preview.textContent = '';
+        }
+    }, 250);
+}
+
+async function guiCapSoVangLai() {
+    const hoTen = (document.getElementById('vl-hoten').value || '').trim();
+    const sdt = (document.getElementById('vl-sdt').value || '').trim();
+    const maPhong = Number(document.getElementById('vl-phong').value);
+    const resEl = document.getElementById('vl-result');
+    const btn = document.getElementById('vl-btn-submit');
+
+    if (!hoTen) {
+        resEl.innerHTML = '<div class="alert alert--error" style="font-size:var(--text-xs)">Vui lòng nhập họ tên.</div>';
+        resEl.style.display = '';
+        document.getElementById('vl-hoten')?.focus();
+        return;
+    }
+    if (!sdt) {
+        resEl.innerHTML = '<div class="alert alert--error" style="font-size:var(--text-xs)">Vui lòng nhập số điện thoại.</div>';
+        resEl.style.display = '';
+        document.getElementById('vl-sdt')?.focus();
+        return;
+    }
+
+    btn.disabled = true;
+    try {
+        const res = await fetch('/LeTan/CheckInVangLaiAjax', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `__RequestVerificationToken=${encodeURIComponent(_ltCsrf)}&soDienThoai=${encodeURIComponent(sdt)}&tenBenhNhan=${encodeURIComponent(hoTen)}&maPhong=${maPhong}`
+        });
+        const d = await res.json();
+        if (!d.ok) {
+            resEl.innerHTML = `<div class="alert alert--error" style="font-size:var(--text-xs)">${_ltEsc(d.message || 'Không thể cấp số.')}</div>`;
+            resEl.style.display = '';
+            return;
+        }
+
+        resEl.innerHTML = `
+            <div class="vl-result-box">
+                <div><strong>Đã cấp số ${_ltEsc(d.soThuTu)}</strong></div>
+                <div>Tại ${_ltEsc(d.tenPhong)} — ${_ltEsc(d.tenChuyenKhoa)}</div>
+                ${d.gioDuKien ? `<div>Giờ khám: <strong>${_ltEsc(d.gioDuKien)}</strong> <span class="text-xs text-muted">(dự kiến)</span></div>` : ''}
+                <div>Họ tên: ${_ltEsc(d.tenBenhNhan)}</div>
+                <div>Số điện thoại liên hệ: <span class="font-mono">${_ltEsc(d.soDienThoai)}</span></div>
+            </div>`;
+        resEl.style.display = '';
+
+        document.getElementById('vl-hoten').value = '';
+        document.getElementById('vl-sdt').value = '';
+        document.getElementById('vl-hoten-preview').textContent = '';
+
+        await dongBoLeTanRealtime();
+        capNhatPhongVangLai();
+
+        btn.style.display = 'none';
+        document.getElementById('vl-post-actions').style.display = 'flex';
+    } catch {
+        resEl.innerHTML = '<div class="alert alert--error" style="font-size:var(--text-xs)">Lỗi kết nối máy chủ.</div>';
+        resEl.style.display = '';
+    } finally {
+        btn.disabled = false;
     }
 }
 
@@ -679,31 +901,27 @@ function _ltRenderHangDoi(list) {
         DangCho:  ['badge--dang-cho',  'Đang chờ'],
         DangGoi:  ['badge--dang-goi',  'Đang gọi'],
         DangKham: ['badge--dang-kham', 'Đang khám'],
-        QuaLuot:  ['badge--qua-luot',  'Quá lượt'],
+        QuaLuot:  ['badge--qua-luot',  'Qua lượt'],
         HoanTat:  ['badge--hoan-tat',  'Hoàn tất'],
     };
 
     const rows = list.map(h => {
         const b = badgeMap[h.trangThaiPhieu] || ['', h.trangThaiPhieu];
         const loai = h.mucUuTien === 1 ? 'Đặt hẹn' : h.mucUuTien === 2 ? 'Trễ hẹn' : 'Khách trực tiếp';
-        const warnBadge = h.coCanhBao
-            ? `<span class="warn-icon-inline" title="Bệnh nhân có cảnh báo vắng hẹn (${h.soLanVangHen} lần)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>`
-            : '';
+        const gioHtml = h.gioHen
+            ? (h.laGioDuKien ? `${_ltEsc(h.gioHen)} <span class="text-xs text-muted">(dự kiến)</span>` : _ltEsc(h.gioHen))
+            : '—';
 
         let actionHtml = '';
-        if (h.trangThaiPhieu === 'DangCho') {
-            actionHtml = `<form method="post" action="/LeTan/BatDauKham" style="margin:0"><input type="hidden" name="__RequestVerificationToken" value="${_ltEsc(_ltCsrf)}" /><input type="hidden" name="maPhieu" value="${h.maPhieu}" /><input type="hidden" name="maPhong" value="${_ltMaPhong}" /><button type="submit" class="btn btn-sm btn-lt-white">Vào khám</button></form>`;
-        } else if (h.trangThaiPhieu === 'DangKham') {
-            actionHtml = `<form method="post" action="/LeTan/HoanTat" style="margin:0"><input type="hidden" name="__RequestVerificationToken" value="${_ltEsc(_ltCsrf)}" /><input type="hidden" name="maPhieu" value="${h.maPhieu}" /><input type="hidden" name="maPhong" value="${_ltMaPhong}" /><button type="submit" class="btn btn-sm btn-outline-secondary">Hoàn tất</button></form>`;
-        } else if (h.trangThaiPhieu === 'QuaLuot') {
+        if (h.trangThaiPhieu === 'QuaLuot') {
             actionHtml = `<form method="post" action="/LeTan/KhoiPhuc" style="margin:0"><input type="hidden" name="__RequestVerificationToken" value="${_ltEsc(_ltCsrf)}" /><input type="hidden" name="maPhieu" value="${h.maPhieu}" /><input type="hidden" name="maPhong" value="${_ltMaPhong}" /><button type="submit" class="btn btn-sm btn-warning" title="Đưa bệnh nhân về cuối hàng chờ">Khôi phục</button></form>`;
         }
 
-        return `<tr class="${h.coCanhBao ? 'row--canh-bao' : ''}">
+        return `<tr>
             <td><span class="font-mono queue-num--sm" style="color:#0F172A;font-variant-numeric:tabular-nums">${_ltEsc(h.soThuTu)}</span></td>
-            <td><strong>${_ltEsc(h.tenBenhNhan)}</strong>${warnBadge}</td>
+            <td><strong>${_ltEsc(h.tenBenhNhan)}</strong></td>
             <td class="text-xs text-muted">${loai}</td>
-            <td class="font-mono">${_ltEsc(h.gioHen || '—')}</td>
+            <td class="font-mono">${gioHtml}</td>
             <td><span class="badge ${b[0]}">${b[1]}</span></td>
             <td style="text-align:right"><div class="btn-list btn-list-end">${actionHtml}</div></td>
         </tr>`;
@@ -712,44 +930,154 @@ function _ltRenderHangDoi(list) {
     wrap.innerHTML = `<div class="table-wrap table-responsive"><table class="table" id="tbl-hangdoi"><thead><tr><th>Mã số</th><th>Họ tên</th><th>Loại</th><th>Giờ hẹn</th><th>Trạng thái</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-function _ltRenderChoXacNhan(list) {
-    const wrap = document.getElementById('lt-choxacnhan-wrap');
-    if (!wrap) return;
-    if (!list || !list.length) {
-        wrap.innerHTML = '';
+let _ltCanhBaoList = [];
+try {
+    const elInit = document.getElementById('lt-canhbao-init');
+    if (elInit) _ltCanhBaoList = JSON.parse(elInit.textContent) || [];
+} catch {}
+
+function _ltRenderKhachCanhBao(list) {
+    _ltCanhBaoList = Array.isArray(list) ? list : [];
+    const wrap = document.getElementById('lt-canhbao-wrap');
+    if (wrap) {
+        if (!_ltCanhBaoList.length) {
+            wrap.innerHTML = '';
+        } else {
+            wrap.innerHTML = `
+                <div class="canhbao-notice-card">
+                    <span class="canhbao-notice-card__text">Có khách hàng thường xuyên vắng hẹn đặt hẹn.</span>
+                    <button type="button" class="btn btn-sm btn-lt-white" onclick="moModalCanhBao()">
+                        Xem danh sách (${_ltCanhBaoList.length})
+                    </button>
+                </div>`;
+        }
+    }
+
+    const modal = document.getElementById('modal-canhbao-dathen');
+    const viewList = document.getElementById('cb-view-list');
+    if (modal && modal.classList.contains('is-open') && viewList && viewList.style.display !== 'none') {
+        _cbRenderListView();
+    }
+}
+
+function _cbRenderListView() {
+    const viewList = document.getElementById('cb-view-list');
+    if (!viewList) return;
+    if (!_ltCanhBaoList.length) {
+        viewList.innerHTML = '<div style="color:#64748B;padding:12px 0;text-align:center">Không có khách hàng nào trong danh sách.</div>';
         return;
     }
 
-    const items = list.map(p => {
-        const warn = p.coCanhBao
-            ? `<span class="badge badge--canh-bao" title="Đã vắng hẹn ${p.soLanVangHen} lần">&#9888; Cảnh báo</span>`
-            : '';
-        return `<div class="phieu-item ${p.coCanhBao ? 'phieu-item--canh-bao' : ''}">
+    viewList.innerHTML = _ltCanhBaoList.map(p => `
+        <button type="button" class="cb-patient-card" onclick="moChiTietBenhNhan(${p.maBenhNhan})">
             <div class="phieu-item__head">
                 <span class="font-mono" style="font-size:var(--text-sm);font-weight:700;color:var(--color-primary)">${_ltEsc(p.maDatHen)}</span>
-                ${warn}
+                <span style="font-size:var(--text-xs);color:#475569;font-weight:500">${_ltEsc(p.trangThaiHienTai)} · Đã vắng ${p.soLanVangHen} lần</span>
             </div>
-            <div class="phieu-item__name">${_ltEsc(p.tenBenhNhan)}</div>
-            <div class="phieu-item__time font-mono">${_ltEsc(p.gioHen)} — ${_ltEsc(p.tenBacSi)}</div>
-            <div class="btn-list" style="margin-top:var(--space-xs)">
-                <form method="post" action="/LeTan/XacNhanPhieu" style="display:inline;margin:0">
-                    <input type="hidden" name="__RequestVerificationToken" value="${_ltEsc(_ltCsrf)}" />
-                    <input type="hidden" name="maPhieuHen" value="${p.maPhieuHen}" />
-                    <input type="hidden" name="maPhong" value="${_ltMaPhong}" />
-                    <button type="submit" class="btn btn-sm btn-success">Xác nhận</button>
-                </form>
-                <form method="post" action="/LeTan/CheckIn" style="display:inline;margin:0">
-                    <input type="hidden" name="__RequestVerificationToken" value="${_ltEsc(_ltCsrf)}" />
-                    <input type="hidden" name="maPhieuHen" value="${p.maPhieuHen}" />
-                    <input type="hidden" name="maPhong" value="${_ltMaPhong}" />
-                    <button type="submit" class="btn btn-sm btn-primary">Check-in</button>
-                </form>
-            </div>
-        </div>`;
-    }).join('');
-
-    wrap.innerHTML = `<div class="side-card"><h3 class="side-card__title">Chờ xác nhận <span class="badge badge--vang-hen" style="margin-left:4px">${list.length}</span></h3><div class="phieu-list">${items}</div></div>`;
+            <div class="phieu-item__name">${_ltEsc(p.tenBenhNhan)} <span style="font-weight:400;color:#64748B;font-size:var(--text-xs)">· SĐT: <span class="font-mono">${_ltEsc(p.soDienThoai)}</span></span></div>
+            <div class="phieu-item__time font-mono">${_ltEsc(p.gioHen)} · ${_ltEsc(p.tenChuyenKhoa)} · ${_ltEsc(p.tenPhong)} · ${_ltEsc(p.tenBacSiHienThi)}</div>
+        </button>
+    `).join('');
 }
+
+function moModalCanhBao() {
+    quayLaiDanhSachCanhBao();
+    document.getElementById('modal-canhbao-dathen')?.classList.add('is-open');
+}
+
+function dongModalCanhBao() {
+    document.getElementById('modal-canhbao-dathen')?.classList.remove('is-open');
+}
+
+function quayLaiDanhSachCanhBao() {
+    document.getElementById('cb-modal-box')?.classList.remove('cb-modal--wide');
+    document.getElementById('cb-btn-back').style.display = 'none';
+    document.getElementById('cb-modal-title').textContent = 'Theo dõi khách thường xuyên vắng hẹn (Hôm nay)';
+    document.getElementById('cb-view-detail').style.display = 'none';
+    document.getElementById('cb-view-list').style.display = '';
+    _cbRenderListView();
+}
+
+async function moChiTietBenhNhan(maBenhNhan) {
+    const viewList = document.getElementById('cb-view-list');
+    const viewDetail = document.getElementById('cb-view-detail');
+    const btnBack = document.getElementById('cb-btn-back');
+    const titleEl = document.getElementById('cb-modal-title');
+
+    document.getElementById('cb-modal-box')?.classList.add('cb-modal--wide');
+    viewList.style.display = 'none';
+    viewDetail.style.display = '';
+    btnBack.style.display = '';
+    titleEl.textContent = 'Lịch sử đặt lịch chi tiết';
+    viewDetail.innerHTML = '<div style="color:#64748B;padding:16px 0;text-align:center">Đang tải lịch sử...</div>';
+
+    try {
+        const res = await fetch(`/LeTan/LichSuBenhNhan?maBenhNhan=${encodeURIComponent(maBenhNhan)}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        const bn = d.benhNhan;
+        titleEl.textContent = `${bn.tenBenhNhan} — Lịch sử đặt lịch`;
+
+        const rows = (d.lichSu || []).map(item => {
+            const isVang = item.trangThaiHen === 'VangHen';
+            const isToday = item.laHomNay === true;
+            const rowCls = isToday ? 'cb-row--homnay' : (isVang ? 'cb-row--vanghen' : '');
+            const todayTag = isToday ? ' <span class="cb-today-tag">(hôm nay)</span>' : '';
+            const hdText = item.hangDoi
+                ? `Mã số ${item.hangDoi.soThuTu} · ${_ltEsc(item.hangDoi.loaiKhach)} · Check-in ${_ltEsc(item.hangDoi.gioCheckIn)} · Gọi ${item.hangDoi.soLanGoi} lần · ${_ltEsc(item.hangDoi.trangThaiPhieuText)}`
+                : '—';
+            const ttStyle = isVang ? 'color:#B91C1C;font-weight:700' : 'color:#0F172A;font-weight:600';
+            return `<tr class="${rowCls}">
+                <td class="font-mono">${_ltEsc(item.ngayKham)}${todayTag}<br/>${_ltEsc(item.khungGio)}</td>
+                <td class="font-mono">${_ltEsc(item.maDatHen)}</td>
+                <td>${_ltEsc(item.tenChuyenKhoa)} · ${_ltEsc(item.tenPhong)}<br/><span style="font-size:var(--text-xs);color:#64748B">${_ltEsc(item.hoTenBacSi)}</span></td>
+                <td style="font-size:var(--text-xs);color:#475569">${_ltEsc(item.lyDoKhamSoBo)}</td>
+                <td class="font-mono" style="font-size:var(--text-xs)">${_ltEsc(item.kenhDatLich)}<br/>${_ltEsc(item.thoiGianTaoPhieu)}</td>
+                <td><span style="${ttStyle}">${_ltEsc(item.trangThaiHenText)}</span><div style="font-size:var(--text-xs);color:#64748B;margin-top:2px">${hdText}</div></td>
+            </tr>`;
+        }).join('');
+
+        viewDetail.innerHTML = `
+            <div style="font-size:var(--text-sm);color:#334155">
+                <strong>${_ltEsc(bn.tenBenhNhan)}</strong> · SĐT: <span class="font-mono">${_ltEsc(bn.soDienThoai)}</span>
+                ${bn.namSinh ? ` · Năm sinh: <span class="font-mono">${bn.namSinh}</span>` : ''}
+                ${bn.gioiTinh ? ` · ${_ltEsc(bn.gioiTinh === 'Nam' ? 'Nam' : bn.gioiTinh === 'Nu' ? 'Nữ' : bn.gioiTinh)}` : ''}
+                ${bn.email ? ` · ${_ltEsc(bn.email)}` : ''}
+            </div>
+            <div class="cb-detail-stats">
+                <div class="cb-stat-box"><div class="cb-stat-box__val">${bn.tongLanDat}</div><div class="cb-stat-box__lbl">Tổng lịch hẹn</div></div>
+                <div class="cb-stat-box"><div class="cb-stat-box__val">${bn.soDaKham}</div><div class="cb-stat-box__lbl">Đã khám</div></div>
+                <div class="cb-stat-box"><div class="cb-stat-box__val" style="color:#B91C1C">${bn.soLanVangHen}</div><div class="cb-stat-box__lbl">Vắng hẹn</div></div>
+                <div class="cb-stat-box"><div class="cb-stat-box__val">${bn.soDaHuy}</div><div class="cb-stat-box__lbl">Đã hủy</div></div>
+            </div>
+            <div class="table-wrap table-responsive">
+                <table class="table cb-history-table">
+                    <thead>
+                        <tr>
+                            <th>Ngày &amp; Giờ</th>
+                            <th>Mã hẹn</th>
+                            <th>Chuyên khoa / Phòng / Bác sĩ</th>
+                            <th>Lý do</th>
+                            <th>Kênh &amp; Tạo phiếu</th>
+                            <th>Trạng thái &amp; Hàng đợi</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:#64748B">Chưa có dữ liệu.</td></tr>'}</tbody>
+                </table>
+            </div>`;
+    } catch {
+        viewDetail.innerHTML = '<div style="color:#B91C1C;padding:16px 0;text-align:center">Không tải được lịch sử bệnh nhân.</div>';
+    }
+}
+
+document.getElementById('modal-canhbao-dathen')?.addEventListener('click', (e) => {
+    if (e.target.id === 'modal-canhbao-dathen') dongModalCanhBao();
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('modal-canhbao-dathen')?.classList.contains('is-open')) {
+        dongModalCanhBao();
+    }
+});
 
 async function dongBoLeTanRealtime() {
     try {
@@ -759,6 +1087,7 @@ async function dongBoLeTanRealtime() {
         const d = await res.json();
 
         _ltRenderRooms(d.thongKePhong);
+        _ltRenderKhachCanhBao(d.khachCanhBao);
 
         if (_ltMaPhong) {
             const c1 = document.getElementById('lt-stat-cho');
@@ -771,7 +1100,6 @@ async function dongBoLeTanRealtime() {
             if (c4) c4.textContent = d.soHoanTat;
 
             _ltRenderHangDoi(d.hangDoi);
-            _ltRenderChoXacNhan(d.choXacNhan);
         }
     } catch (e) {
         console.warn('Đồng bộ lễ tân lỗi:', e);

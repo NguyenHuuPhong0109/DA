@@ -34,7 +34,7 @@ public class HangDoiService
             .FirstOrDefaultAsync(p => p.MaPhieuHen == maPhieuHen);
 
         if (phieuHen == null)
-            return (null, "KhĂ´ng tĂ¬m tháº¥y phiáº¿u háº¹n.");
+            return (null, "Không tìm thấy phiếu hẹn.");
 
         if (phieuHen.TrangThaiHen is "DaHuy" or "DaCheckIn" or "DaKham" or "VangHen")
             return (null, $"Phieu hen dang o trang thai [{phieuHen.TrangThaiHen}], khong the check-in.");
@@ -48,8 +48,7 @@ public class HangDoiService
         {
             // Trá»… quĂ¡ 30 phĂºt â†’ quĂ¡ háº¡n
             return (null,
-                $"Bá»‡nh nhĂ¢n Ä‘áº¿n trá»… hÆ¡n 30 phĂºt (giá» háº¹n {gioHen:HH\\:mm}). " +
-                "Phiáº¿u Ä‘Ă£ quĂ¡ háº¡n váº¯ng háº¹n. Vui lĂ²ng tiáº¿p nháº­n theo diá»‡n khĂ¡ch vĂ£ng lai.");
+                $"Bệnh nhân đến trễ hơn 30 phút (giờ hẹn {gioHen:HH\\:mm}). Phiếu đã quá hạn vắng hẹn. Vui lòng tiếp nhận theo diện khách vãng lai.");
         }
 
         // PhĂ¢n loáº¡i Æ°u tiĂªn
@@ -121,24 +120,30 @@ public class HangDoiService
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
     public async Task<(PhieuSoThuTu Phieu, bool IsNew)> CheckInVangLaiAsync(
-        string soDienThoai, int maPhong)
+        string soDienThoai, int maPhong, string? tenBenhNhan = null)
     {
         // TĂ¬m hoáº·c táº¡o bá»‡nh nhĂ¢n
         var bn = await _db.BenhNhans
             .FirstOrDefaultAsync(b => b.SoDienThoai == soDienThoai.Trim());
 
         bool isNew = false;
+        var cleanTen = tenBenhNhan?.Trim();
         if (bn == null)
         {
             bn = new BenhNhan
             {
-                TenBenhNhan  = "KhĂ¡ch vĂ£ng lai",
+                TenBenhNhan  = !string.IsNullOrWhiteSpace(cleanTen) ? cleanTen : "Khách vãng lai",
                 SoDienThoai  = soDienThoai.Trim(),
                 SoLanVangHen = 0,
             };
             _db.BenhNhans.Add(bn);
             await _db.SaveChangesAsync();
             isNew = true;
+        }
+        else if (!string.IsNullOrWhiteSpace(cleanTen) && bn.TenBenhNhan != cleanTen)
+        {
+            bn.TenBenhNhan = cleanTen;
+            await _db.SaveChangesAsync();
         }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -336,7 +341,7 @@ public class HangDoiService
                 .ThenInclude(ph => ph!.BenhNhan)
             .FirstOrDefaultAsync(p => p.MaPhieu == maPhieu);
 
-        if (phieu == null) return "Phiáº¿u khĂ´ng tá»“n táº¡i.";
+        if (phieu == null) return "Phiếu không tồn tại.";
 
         if (phieu.TrangThaiPhieu != "DangGoi")
             return "Chỉ có thể qua lượt bệnh nhân đang được gọi.";
@@ -367,7 +372,7 @@ public class HangDoiService
 
         if (phieu == null) return "Phiếu không tồn tại.";
         if (phieu.TrangThaiPhieu != "QuaLuot")
-            return "Chỉ khôi phục được phiếu ở trạng thái Quá lượt.";
+            return "Chỉ khôi phục được phiếu ở trạng thái Qua lượt.";
 
         // Xuống cuối hàng đợi với ưu tiên thấp nhất (Mức 3)
         phieu.TrangThaiPhieu = "DangCho";
@@ -402,10 +407,12 @@ public class HangDoiService
         if (maChuyenKhoa > 0)
             query = query.Where(p => p.MaChuyenKhoa == maChuyenKhoa);
 
-        var phongs = await query
+        var phongs = (await query
             .Include(p => p.ChuyenKhoa)
-            .OrderBy(p => p.TenPhong)
-            .ToListAsync();
+            .ToListAsync())
+            .OrderBy(p => TachSoPhong(p.TenPhong))
+            .ThenBy(p => p.MaPhong)
+            .ToList();
 
         var result = new List<PhongChoVM>();
 
@@ -423,8 +430,9 @@ public class HangDoiService
 
             result.Add(new PhongChoVM
             {
-                MaPhong      = p.MaPhong,
-                TenPhong     = p.TenPhong,
+                MaPhong       = p.MaPhong,
+                TenPhong      = p.TenPhong,
+                MaChuyenKhoa  = p.MaChuyenKhoa,
                 TenChuyenKhoa = p.ChuyenKhoa?.TenChuyenKhoa ?? "",
                 SoDangCho    = soCho,
                 SoDangGoi    = soDangGoi,
@@ -441,6 +449,93 @@ public class HangDoiService
     /// <summary>
     /// Sắp xếp danh sách phiếu STT theo đúng 4 nhóm gọi khám: A (cửa sổ 15p) > L > W/Khôi phục > A (đến sớm).
     /// </summary>
+    public async Task<Dictionary<int, TimeOnly>> TinhGioHenDuKienTheoPhongAsync(
+        int maPhong, DateOnly? ngay = null, DateTime? mockNow = null)
+    {
+        var today = ngay ?? DateOnly.FromDateTime(DateTime.Today);
+        var now = mockNow ?? DateTime.Now;
+        var nowTime = TimeOnly.FromDateTime(now);
+
+        var caTrucs = await _db.CaTrucs
+            .Where(c => c.MaPhong == maPhong && c.NgayTruc == today)
+            .OrderBy(c => c.GioBatDauCa)
+            .ToListAsync();
+
+        var caHienTai = caTrucs.FirstOrDefault(c => c.GioBatDauCa <= nowTime && nowTime <= c.GioKetThucCa)
+                     ?? caTrucs.FirstOrDefault(c => c.GioBatDauCa > nowTime)
+                     ?? caTrucs.LastOrDefault();
+
+        int slotMinutes = caHienTai?.ThoiLuongMoiKhungGio > 0 ? caHienTai.ThoiLuongMoiKhungGio : 15;
+
+        var phieus = await _db.PhieuSoThuTus
+            .Where(p => p.MaPhong == maPhong && p.NgayCapSo == today)
+            .ToListAsync();
+
+        var result = new Dictionary<int, TimeOnly>();
+        if (phieus.Count == 0) return result;
+
+        DateTime cursor;
+        var dangKham = phieus
+            .Where(p => p.TrangThaiPhieu == "DangKham")
+            .OrderByDescending(p => p.ThoiGianBatDauKham ?? p.ThoiGianCheckIn)
+            .FirstOrDefault();
+
+        if (dangKham != null)
+        {
+            var finishEst = (dangKham.ThoiGianBatDauKham ?? now).AddMinutes(slotMinutes);
+            cursor = finishEst > now ? finishEst : now;
+        }
+        else if (caHienTai != null)
+        {
+            var caStart = today.ToDateTime(caHienTai.GioBatDauCa);
+            cursor = now > caStart ? now : caStart;
+        }
+        else
+        {
+            cursor = now;
+        }
+
+        var dangGoiList = phieus
+            .Where(p => p.TrangThaiPhieu == "DangGoi")
+            .OrderBy(p => p.ThoiGianGoiSo ?? p.ThoiGianCheckIn)
+            .ToList();
+
+        var dangChoSorted = SapXepHangDoi(
+            phieus.Where(p => p.TrangThaiPhieu == "DangCho"),
+            nowTime);
+
+        foreach (var p in dangGoiList.Concat(dangChoSorted))
+        {
+            if (p.GioHen.HasValue)
+            {
+                var gioHenDt = today.ToDateTime(p.GioHen.Value);
+                var baseDt = cursor > gioHenDt ? cursor : gioHenDt;
+                cursor = baseDt.AddMinutes(slotMinutes);
+            }
+            else if (p.TrangThaiPhieu == "DangGoi")
+            {
+                var goiDt = p.ThoiGianGoiSo ?? now;
+                result[p.MaPhieu] = TimeOnly.FromDateTime(goiDt);
+                var nextDt = goiDt.AddMinutes(slotMinutes);
+                if (nextDt > cursor) cursor = nextDt;
+            }
+            else
+            {
+                result[p.MaPhieu] = TimeOnly.FromDateTime(cursor);
+                cursor = cursor.AddMinutes(slotMinutes);
+            }
+        }
+
+        foreach (var p in phieus.Where(p => !p.GioHen.HasValue &&
+            (p.TrangThaiPhieu == "DangKham" || p.TrangThaiPhieu == "HoanTat" || p.TrangThaiPhieu == "QuaLuot")))
+        {
+            var dt = p.ThoiGianBatDauKham ?? p.ThoiGianGoiSo ?? p.ThoiGianCheckIn;
+            result[p.MaPhieu] = TimeOnly.FromDateTime(dt);
+        }
+
+        return result;
+    }
+
     public static List<PhieuSoThuTu> SapXepHangDoi(
         IEnumerable<PhieuSoThuTu> items, TimeOnly? mockGioHienTai = null)
     {
@@ -486,6 +581,13 @@ public class HangDoiService
     };
 
     public static string FormatSoThuTu(PhieuSoThuTu p) => p.SoThuTu.ToString();
+
+    public static int TachSoPhong(string? tenPhong)
+    {
+        if (string.IsNullOrWhiteSpace(tenPhong)) return int.MaxValue;
+        var m = System.Text.RegularExpressions.Regex.Match(tenPhong, @"\d+");
+        return m.Success && int.TryParse(m.Value, out int n) ? n : int.MaxValue;
+    }
 }
 
 // â”€â”€ DTOs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -510,6 +612,7 @@ public class PhongChoVM
 {
     public int    MaPhong       { get; set; }
     public string TenPhong      { get; set; } = "";
+    public int    MaChuyenKhoa  { get; set; }
     public string TenChuyenKhoa { get; set; } = "";
     public int    SoDangCho     { get; set; }
     public int    SoDangGoi     { get; set; }
