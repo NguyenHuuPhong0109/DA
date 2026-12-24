@@ -263,6 +263,54 @@ public class DatLichService
         }
     }
 
+    public async Task<(bool Ok, string? LoiMsg)> HuyLichThuCongAsync(
+        int maPhieuHen, int maTaiKhoanYeuCau, string lyDoHuy)
+    {
+        var lyDo = (lyDoHuy ?? "").Trim();
+        if (lyDo.Length < 3)
+            return (false, "Vui lòng nhập lý do hủy lịch.");
+
+        var tk = await _db.TaiKhoans.Include(t => t.VaiTro)
+            .FirstOrDefaultAsync(t => t.MaTaiKhoan == maTaiKhoanYeuCau);
+        if (tk?.VaiTro.TenVaiTro is not ("Admin" or "LeTan"))
+            return (false, "Bạn không có quyền hủy lịch thủ công.");
+
+        var phieu = await _db.PhieuDatHens
+            .Include(p => p.KhungGio)
+            .Include(p => p.PhieuSoThuTu)
+            .FirstOrDefaultAsync(p => p.MaPhieuHen == maPhieuHen);
+
+        if (phieu == null)
+            return (false, "Phiếu hẹn không tồn tại.");
+
+        if (phieu.TrangThaiHen is not ("DaXacNhan" or "ChoXacNhan") || phieu.PhieuSoThuTu != null)
+            return (false, "Chỉ có thể hủy phiếu chưa check-in ở trạng thái Đã xác nhận hoặc Chờ xác nhận.");
+
+        await using var tx = _db.Database.IsRelational()
+            ? await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable)
+            : await _db.Database.BeginTransactionAsync();
+        try
+        {
+            phieu.TrangThaiHen       = "DaHuy";
+            phieu.KhungGio.TrangThai = "ConTrong";
+
+            var lyDoCu = (phieu.LyDoKhamSoBo ?? "").Trim();
+            var lyDoMoi = string.IsNullOrEmpty(lyDoCu)
+                ? $"Lý do hủy: {lyDo}"
+                : $"{lyDoCu} | Lý do hủy: {lyDo}";
+            phieu.LyDoKhamSoBo = lyDoMoi.Length > 500 ? lyDoMoi[..500] : lyDoMoi;
+
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return (true, null);
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            return (false, "Hủy lịch thất bại. Vui lòng thử lại.");
+        }
+    }
+
     // ─── AJAX: Tra cứu BenhNhan nhanh theo SoDienThoai ──────────────────────
     public async Task<object?> TraCuuBenhNhanAsync(string soDienThoai, bool leTanMode)
     {

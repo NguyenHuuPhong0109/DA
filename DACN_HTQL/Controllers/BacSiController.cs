@@ -395,7 +395,8 @@ public class BacSiController : Controller
                         ? p.GioHen.Value.ToString(@"HH\:mm")
                         : (gioDuKienMap.TryGetValue(p.MaPhieu, out var gdk) ? gdk.ToString(@"HH\:mm") : null),
                     laGioDuKien = !p.GioHen.HasValue && gioDuKienMap.ContainsKey(p.MaPhieu),
-                    mucUuTien = p.MucUuTien
+                    mucUuTien = p.MucUuTien,
+                    loaiKhach = p.LoaiKhach
                 }).ToList()
             });
         }

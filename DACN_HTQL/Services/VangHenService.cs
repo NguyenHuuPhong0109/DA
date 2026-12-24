@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Data;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using DACN_HTQL.Data;
 
@@ -15,12 +17,35 @@ public class VangHenService
         _logger = logger;
     }
 
-    /// <summary>
-    /// Quét tự động các phiếu hẹn:
-    /// 1. Tự động chuyển VangHen nếu quá 30 phút so với giờ hẹn mà chưa Check-in (BR-05).
-    /// 2. Gửi nhắc lịch cho các lịch hẹn ngày mai chưa được nhắc.
-    /// </summary>
     public async Task<(int SoVangHen, int SoNhacLich)> QuetVaXuLyAsync(CancellationToken cancellationToken = default)
+    {
+        if (_db.Database.IsRelational() && _db.Database.CurrentTransaction == null)
+        {
+            await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            try
+            {
+                var result = await ThucHienQuetAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+                return result;
+            }
+            catch (SqlException ex) when (ex.Number == 1205)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                _logger.LogWarning(ex, "[VangHenService] Xung đột đồng thời (Deadlock 1205), bỏ qua lượt quét hiện tại.");
+                return (0, 0);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException sqlEx && sqlEx.Number == 1205)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                _logger.LogWarning(ex, "[VangHenService] Xung đột đồng thời (Deadlock 1205), bỏ qua lượt quét hiện tại.");
+                return (0, 0);
+            }
+        }
+
+        return await ThucHienQuetAsync(cancellationToken);
+    }
+
+    private async Task<(int SoVangHen, int SoNhacLich)> ThucHienQuetAsync(CancellationToken cancellationToken)
     {
         var now = DateTime.Now;
         var today = DateOnly.FromDateTime(now);
@@ -29,19 +54,22 @@ public class VangHenService
         int soVangHen = 0;
         int soNhacLich = 0;
 
-        // 1. Quét vắng hẹn: Phiếu ở trạng thái ChoXacNhan hoặc DaXacNhan
-        // Quá 30 phút so với giờ bắt đầu khám mà chưa Check-in
         var phieuQuaHan = await _db.PhieuDatHens
             .Include(p => p.KhungGio)
                 .ThenInclude(k => k.CaTruc)
             .Include(p => p.BenhNhan)
+            .Include(p => p.PhieuSoThuTu)
             .Where(p => (p.TrangThaiHen == "ChoXacNhan" || p.TrangThaiHen == "DaXacNhan")
+                     && p.PhieuSoThuTu == null
                      && p.KhungGio != null
                      && p.KhungGio.CaTruc != null)
             .ToListAsync(cancellationToken);
 
         foreach (var p in phieuQuaHan)
         {
+            if (p.TrangThaiHen is not ("ChoXacNhan" or "DaXacNhan") || p.PhieuSoThuTu != null)
+                continue;
+
             var thoiDiemHen = p.KhungGio.CaTruc.NgayTruc.ToDateTime(p.KhungGio.GioBatDau);
             if (now > thoiDiemHen.AddMinutes(30))
             {
@@ -49,7 +77,6 @@ public class VangHenService
                 if (p.BenhNhan != null)
                 {
                     p.BenhNhan.SoLanVangHen += 1;
-                    // SQL Server tính CoCanhBao tự động, nhưng ta có thể cập nhật cờ local nếu cần
                     p.BenhNhan.CoCanhBao = p.BenhNhan.SoLanVangHen >= 2;
                 }
                 soVangHen++;
@@ -58,7 +85,6 @@ public class VangHenService
             }
         }
 
-        // 2. Quét nhắc lịch: Phiếu diễn ra vào ngày mai có GuiNhacLich == false
         var phieuNhacLich = await _db.PhieuDatHens
             .Include(p => p.KhungGio)
                 .ThenInclude(k => k.CaTruc)

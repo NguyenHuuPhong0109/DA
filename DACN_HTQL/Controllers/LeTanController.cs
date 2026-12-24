@@ -16,13 +16,15 @@ public class LeTanController : Controller
 {
     private readonly ClinicDbContext _db;
     private readonly HangDoiService  _hangDoi;
+    private readonly DatLichService  _datLichSvc;
     private readonly IHubContext<ClinicRealtimeHub>? _hub;
 
-    public LeTanController(ClinicDbContext db, HangDoiService hangDoi, IHubContext<ClinicRealtimeHub>? hub = null)
+    public LeTanController(ClinicDbContext db, HangDoiService hangDoi, IHubContext<ClinicRealtimeHub>? hub = null, DatLichService? datLichSvc = null)
     {
-        _db      = db;
-        _hangDoi = hangDoi;
-        _hub     = hub;
+        _db         = db;
+        _hangDoi    = hangDoi;
+        _hub        = hub;
+        _datLichSvc = datLichSvc ?? new DatLichService(db);
     }
 
     private Task NotifyChangedAsync() =>
@@ -191,7 +193,7 @@ public class LeTanController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CheckInVangLaiAjax(string soDienThoai, string? tenBenhNhan, int maPhong)
+    public async Task<IActionResult> CheckInVangLaiAjax(string soDienThoai, string? tenBenhNhan, int maPhong, bool khanCap = false)
     {
         if (string.IsNullOrWhiteSpace(soDienThoai))
             return Json(new { ok = false, message = "Vui lòng nhập số điện thoại." });
@@ -209,7 +211,7 @@ public class LeTanController : Controller
         if (phong == null)
             return Json(new { ok = false, message = "Phòng khám không tồn tại." });
 
-        var (phieu, isNew) = await _hangDoi.CheckInVangLaiAsync(sdt, maPhong, cleanTen);
+        var (phieu, isNew) = await _hangDoi.CheckInVangLaiAsync(sdt, maPhong, cleanTen, khanCap);
         var gioDuKienMap = await _hangDoi.TinhGioHenDuKienTheoPhongAsync(maPhong);
         var gioDuKien = gioDuKienMap.TryGetValue(phieu.MaPhieu, out var dk) ? dk.ToString(@"HH\:mm") : "";
         await NotifyChangedAsync();
@@ -227,6 +229,8 @@ public class LeTanController : Controller
             tenBenhNhan = finalTen,
             soDienThoai = sdt,
             gioDuKien,
+            khanCap,
+            loaiKhach = phieu.LoaiKhach,
             isNew
         });
     }
@@ -524,6 +528,7 @@ public class LeTanController : Controller
                 soThuTu = HangDoiService.FormatSoThuTu(h),
                 tenBenhNhan = h.BenhNhan?.TenBenhNhan ?? "",
                 h.MucUuTien,
+                h.LoaiKhach,
                 gioHen = h.GioHen.HasValue
                     ? h.GioHen.Value.ToString(@"HH\:mm")
                     : (gioDuKienMap.TryGetValue(h.MaPhieu, out var dk) ? dk.ToString(@"HH\:mm") : null),
@@ -578,6 +583,7 @@ public class LeTanController : Controller
 
         static string MapLoaiKhach(string s) => s switch
         {
+            "KhanCap"     => "Khẩn cấp",
             "DatTruoc"    => "Đặt hẹn",
             "DatTruocTre" => "Trễ hẹn",
             "VangLai"     => "Khách trực tiếp",
@@ -616,6 +622,7 @@ public class LeTanController : Controller
                 thoiGianTaoPhieu = p.ThoiGianTaoPhieu.ToString("dd/MM/yyyy HH:mm"),
                 trangThaiHen = p.TrangThaiHen,
                 trangThaiHenText = MapTrangThaiHen(p.TrangThaiHen),
+                coTheHuyThuCong = (p.TrangThaiHen == "DaXacNhan" || p.TrangThaiHen == "ChoXacNhan") && p.PhieuSoThuTu == null,
                 hangDoi = p.PhieuSoThuTu == null ? null : new
                 {
                     soThuTu = HangDoiService.FormatSoThuTu(p.PhieuSoThuTu),
@@ -627,5 +634,19 @@ public class LeTanController : Controller
                 }
             })
         });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> HuyPhieuAjax(int maPhieuHen, string lyDoHuy)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var maTaiKhoan))
+            return Unauthorized(new { ok = false, error = "Phiên đăng nhập không hợp lệ." });
+
+        var (ok, loiMsg) = await _datLichSvc.HuyLichThuCongAsync(maPhieuHen, maTaiKhoan, lyDoHuy);
+        if (!ok)
+            return BadRequest(new { ok = false, error = loiMsg ?? "Không thể hủy lịch hẹn." });
+
+        await NotifyChangedAsync();
+        return Json(new { ok = true, message = "Đã hủy lịch hẹn và mở lại khung giờ trống." });
     }
 }

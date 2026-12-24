@@ -157,7 +157,14 @@
     else if (Model.TuKhoa != null)
     {
         <div class="card" style="margin-top:var(--space-lg);text-align:center;padding:var(--space-2xl);color:var(--color-muted)">
-            Không tìm thấy lịch hẹn nào với từ khóa "<strong>@Model.TuKhoa</strong>".
+            @if (User.IsInRole("Admin") || User.IsInRole("LeTan"))
+            {
+                <text>Không tìm thấy lịch hẹn nào với từ khóa "<strong>@Model.TuKhoa</strong>".</text>
+            }
+            else
+            {
+                <text>Không tìm thấy lịch hẹn nào với từ khóa "<strong>@Model.TuKhoa</strong>" thuộc tài khoản đang đăng nhập (chỉ tra cứu được lịch hẹn của chính bạn).</text>
+            }
         </div>
     }
     else if (!User.Identity!.IsAuthenticated)

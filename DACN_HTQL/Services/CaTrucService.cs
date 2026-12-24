@@ -20,21 +20,43 @@ public class CaTrucService
     /// Kiểm tra xem ca trực có bị trùng không (theo Bác sĩ hoặc Phòng).
     /// </summary>
     public async Task<string?> KiemTraTrungCaAsync(int maBacSi, int maPhong,
-        DateOnly ngayTruc, string caLamViec, int? loaiTruMaCa = null)
+        DateOnly ngayTruc, string caLamViec, int? loaiTruMaCa = null,
+        TimeOnly? gioBatDauCa = null, TimeOnly? gioKetThucCa = null)
     {
-        var query = _db.CaTrucs.Where(c =>
-            c.NgayTruc == ngayTruc && c.CaLamViec == caLamViec);
+        var bacSi = await _db.BacSis.AsNoTracking().FirstOrDefaultAsync(b => b.MaBacSi == maBacSi);
+        var phong = await _db.PhongKhams.AsNoTracking().FirstOrDefaultAsync(p => p.MaPhong == maPhong);
+        if (bacSi == null || phong == null)
+            return "Bác sĩ hoặc phòng khám không tồn tại.";
+
+        if (bacSi.MaChuyenKhoa != phong.MaChuyenKhoa)
+            return "Bác sĩ và phòng khám không thuộc cùng chuyên khoa.";
+
+        if (gioBatDauCa.HasValue && gioKetThucCa.HasValue && gioBatDauCa.Value >= gioKetThucCa.Value)
+            return "Giờ bắt đầu ca phải nhỏ hơn giờ kết thúc ca.";
+
+        var query = _db.CaTrucs.Where(c => c.NgayTruc == ngayTruc);
 
         if (loaiTruMaCa.HasValue)
             query = query.Where(c => c.MaCa != loaiTruMaCa.Value);
 
-        if (await query.AnyAsync(c => c.MaBacSi == maBacSi))
-            return "Bác sĩ này đã có ca trực trong buổi và ngày được chọn.";
+        bool coGio = gioBatDauCa.HasValue && gioKetThucCa.HasValue;
+        bool bsTrung = coGio
+            ? await query.AnyAsync(c => c.MaBacSi == maBacSi &&
+                (c.CaLamViec == caLamViec || (gioBatDauCa!.Value < c.GioKetThucCa && gioKetThucCa!.Value > c.GioBatDauCa)))
+            : await query.AnyAsync(c => c.MaBacSi == maBacSi && c.CaLamViec == caLamViec);
 
-        if (await query.AnyAsync(c => c.MaPhong == maPhong))
-            return "Phòng khám này đã có ca trực trong buổi và ngày được chọn.";
+        if (bsTrung)
+            return "Bác sĩ này đã có ca trực trùng buổi hoặc chồng lấn giờ trong ngày được chọn.";
 
-        return null; // Không trùng
+        bool phongTrung = coGio
+            ? await query.AnyAsync(c => c.MaPhong == maPhong &&
+                (c.CaLamViec == caLamViec || (gioBatDauCa!.Value < c.GioKetThucCa && gioKetThucCa!.Value > c.GioBatDauCa)))
+            : await query.AnyAsync(c => c.MaPhong == maPhong && c.CaLamViec == caLamViec);
+
+        if (phongTrung)
+            return "Phòng khám này đã có ca trực trùng buổi hoặc chồng lấn giờ trong ngày được chọn.";
+
+        return null;
     }
 
     /// <summary>

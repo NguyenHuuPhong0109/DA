@@ -196,11 +196,14 @@ else
                                     "HoanTat"  => "Hoàn tất",
                                     _ => h.TrangThaiPhieu
                                 };
-                                var loaiLabel = h.MucUuTien switch {
-                                    1 => "Đặt hẹn",
-                                    2 => "Trễ hẹn",
-                                    _ => "Khách trực tiếp"
-                                };
+                                var isKhanCap = h.LoaiKhach == "KhanCap";
+                                var loaiLabel = isKhanCap
+                                    ? "Khẩn cấp"
+                                    : h.MucUuTien switch {
+                                        1 => "Đặt hẹn",
+                                        2 => "Trễ hẹn",
+                                        _ => "Khách trực tiếp"
+                                    };
                                 <tr>
                                     <td>
                                         <span class="font-mono queue-num--sm" style="color:#0F172A;font-variant-numeric:tabular-nums">
@@ -210,7 +213,7 @@ else
                                     <td>
                                         <strong>@h.BenhNhan?.TenBenhNhan</strong>
                                     </td>
-                                    <td class="text-xs text-muted">@loaiLabel</td>
+                                    <td class="text-xs @(isKhanCap ? "" : "text-muted")" style="@(isKhanCap ? "color:#DC2626;font-weight:600" : "")">@loaiLabel</td>
                                     <td class="font-mono">
                                         @if (h.GioHen.HasValue)
                                         {
@@ -660,6 +663,27 @@ document.addEventListener('keydown', (e) => {
         </div>
     </div>
 </div>
+<div class="cb-modal-overlay cb-modal-overlay--top" id="modal-huy-thucong" role="dialog" aria-modal="true" aria-labelledby="huy-modal-title">
+    <div class="cb-modal" style="max-width:480px">
+        <div class="cb-modal__head">
+            <h3 class="cb-modal__title" id="huy-modal-title">Xác nhận hủy lịch hẹn</h3>
+            <button type="button" class="btn btn-sm btn-lt-white" onclick="dongModalHuyThuCong()">Đóng</button>
+        </div>
+        <div class="cb-modal__body">
+            <div id="huy-summary" class="cb-huy-summary"></div>
+            <div class="form-group" style="margin-top:12px">
+                <label class="form-label" for="huy-lydo">Lý do hủy <span style="color:#DC2626">*</span></label>
+                <textarea id="huy-lydo" class="form-control" rows="3" maxlength="250"
+                          placeholder="Nhập lý do hủy lịch (ví dụ: Khách báo bận qua điện thoại, dời lịch sang ngày khác)..."></textarea>
+                <div id="huy-error" class="cb-form-error" style="display:none"></div>
+            </div>
+            <div style="display:flex;gap:12px;margin-top:14px">
+                <button type="button" class="btn btn-lt-white" style="flex:1" onclick="dongModalHuyThuCong()">Quay lại</button>
+                <button type="button" id="huy-btn-confirm" class="btn btn-lt-danger" style="flex:1" onclick="xacNhanHuyThuCong()">Xác nhận hủy lịch</button>
+            </div>
+        </div>
+    </div>
+</div>
 <div class="cb-modal-overlay" id="modal-vanglai-chung" role="dialog" aria-modal="true" aria-labelledby="vl-modal-title">
     <div class="cb-modal" style="max-width:460px">
         <div class="cb-modal__head">
@@ -684,9 +708,15 @@ document.addEventListener('keydown', (e) => {
                 <label class="form-label" for="vl-chuyenkhoa">Chuyên khoa</label>
                 <select id="vl-chuyenkhoa" class="form-control" onchange="capNhatPhongVangLai()"></select>
             </div>
-            <div class="form-group" style="margin-bottom:16px">
+            <div class="form-group" style="margin-bottom:12px">
                 <label class="form-label" for="vl-phong">Phòng khám (tự chọn phòng ít chờ hơn)</label>
                 <select id="vl-phong" class="form-control"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--text-sm);color:#0F172A;font-weight:500">
+                    <input type="checkbox" id="vl-khancap" style="width:16px;height:16px;accent-color:#DC2626" />
+                    <span>Ưu tiên khẩn cấp (cần hỗ trợ y tế ngay)</span>
+                </label>
             </div>
             <div id="vl-result" style="display:none;margin-bottom:12px"></div>
             <button type="button" id="vl-btn-submit" class="btn btn-primary" style="width:100%" onclick="guiCapSoVangLai()">
@@ -747,6 +777,8 @@ function resetModalVangLai() {
     document.getElementById('vl-hoten').value = '';
     document.getElementById('vl-sdt').value = '';
     document.getElementById('vl-hoten-preview').textContent = '';
+    const kcEl = document.getElementById('vl-khancap');
+    if (kcEl) kcEl.checked = false;
     const resEl = document.getElementById('vl-result');
     if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
     document.getElementById('vl-btn-submit').style.display = '';
@@ -832,6 +864,7 @@ async function guiCapSoVangLai() {
     const hoTen = (document.getElementById('vl-hoten').value || '').trim();
     const sdt = (document.getElementById('vl-sdt').value || '').trim();
     const maPhong = Number(document.getElementById('vl-phong').value);
+    const khanCap = document.getElementById('vl-khancap')?.checked === true;
     const resEl = document.getElementById('vl-result');
     const btn = document.getElementById('vl-btn-submit');
 
@@ -853,7 +886,7 @@ async function guiCapSoVangLai() {
         const res = await fetch('/LeTan/CheckInVangLaiAjax', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `__RequestVerificationToken=${encodeURIComponent(_ltCsrf)}&soDienThoai=${encodeURIComponent(sdt)}&tenBenhNhan=${encodeURIComponent(hoTen)}&maPhong=${maPhong}`
+            body: `__RequestVerificationToken=${encodeURIComponent(_ltCsrf)}&soDienThoai=${encodeURIComponent(sdt)}&tenBenhNhan=${encodeURIComponent(hoTen)}&maPhong=${maPhong}&khanCap=${khanCap}`
         });
         const d = await res.json();
         if (!d.ok) {
@@ -864,7 +897,7 @@ async function guiCapSoVangLai() {
 
         resEl.innerHTML = `
             <div class="vl-result-box">
-                <div><strong>Đã cấp số ${_ltEsc(d.soThuTu)}</strong></div>
+                <div><strong>Đã cấp số ${_ltEsc(d.soThuTu)}</strong>${d.khanCap ? ' <span style="color:#DC2626;font-weight:700">(Khẩn cấp)</span>' : ''}</div>
                 <div>Tại ${_ltEsc(d.tenPhong)} — ${_ltEsc(d.tenChuyenKhoa)}</div>
                 ${d.gioDuKien ? `<div>Giờ khám: <strong>${_ltEsc(d.gioDuKien)}</strong> <span class="text-xs text-muted">(dự kiến)</span></div>` : ''}
                 <div>Họ tên: ${_ltEsc(d.tenBenhNhan)}</div>
@@ -875,6 +908,8 @@ async function guiCapSoVangLai() {
         document.getElementById('vl-hoten').value = '';
         document.getElementById('vl-sdt').value = '';
         document.getElementById('vl-hoten-preview').textContent = '';
+        const kcEl = document.getElementById('vl-khancap');
+        if (kcEl) kcEl.checked = false;
 
         await dongBoLeTanRealtime();
         capNhatPhongVangLai();
@@ -907,7 +942,10 @@ function _ltRenderHangDoi(list) {
 
     const rows = list.map(h => {
         const b = badgeMap[h.trangThaiPhieu] || ['', h.trangThaiPhieu];
-        const loai = h.mucUuTien === 1 ? 'Đặt hẹn' : h.mucUuTien === 2 ? 'Trễ hẹn' : 'Khách trực tiếp';
+        const isKhanCap = h.loaiKhach === 'KhanCap';
+        const loaiHtml = isKhanCap
+            ? '<span style="color:#DC2626;font-weight:600">Khẩn cấp</span>'
+            : (h.mucUuTien === 1 ? 'Đặt hẹn' : h.mucUuTien === 2 ? 'Trễ hẹn' : 'Khách trực tiếp');
         const gioHtml = h.gioHen
             ? (h.laGioDuKien ? `${_ltEsc(h.gioHen)} <span class="text-xs text-muted">(dự kiến)</span>` : _ltEsc(h.gioHen))
             : '—';
@@ -920,7 +958,7 @@ function _ltRenderHangDoi(list) {
         return `<tr>
             <td><span class="font-mono queue-num--sm" style="color:#0F172A;font-variant-numeric:tabular-nums">${_ltEsc(h.soThuTu)}</span></td>
             <td><strong>${_ltEsc(h.tenBenhNhan)}</strong></td>
-            <td class="text-xs text-muted">${loai}</td>
+            <td class="text-xs ${isKhanCap ? '' : 'text-muted'}">${loaiHtml}</td>
             <td class="font-mono">${gioHtml}</td>
             <td><span class="badge ${b[0]}">${b[1]}</span></td>
             <td style="text-align:right"><div class="btn-list btn-list-end">${actionHtml}</div></td>
@@ -998,6 +1036,10 @@ function quayLaiDanhSachCanhBao() {
     _cbRenderListView();
 }
 
+let _cbCurrentBn = null;
+let _cbDetailItems = [];
+let _huyTarget = null;
+
 async function moChiTietBenhNhan(maBenhNhan) {
     const viewList = document.getElementById('cb-view-list');
     const viewDetail = document.getElementById('cb-view-detail');
@@ -1016,9 +1058,11 @@ async function moChiTietBenhNhan(maBenhNhan) {
         if (!res.ok) throw new Error();
         const d = await res.json();
         const bn = d.benhNhan;
+        _cbCurrentBn = bn;
+        _cbDetailItems = d.lichSu || [];
         titleEl.textContent = `${bn.tenBenhNhan} — Lịch sử đặt lịch`;
 
-        const rows = (d.lichSu || []).map(item => {
+        const rows = _cbDetailItems.map(item => {
             const isVang = item.trangThaiHen === 'VangHen';
             const isToday = item.laHomNay === true;
             const rowCls = isToday ? 'cb-row--homnay' : (isVang ? 'cb-row--vanghen' : '');
@@ -1027,13 +1071,16 @@ async function moChiTietBenhNhan(maBenhNhan) {
                 ? `Mã số ${item.hangDoi.soThuTu} · ${_ltEsc(item.hangDoi.loaiKhach)} · Check-in ${_ltEsc(item.hangDoi.gioCheckIn)} · Gọi ${item.hangDoi.soLanGoi} lần · ${_ltEsc(item.hangDoi.trangThaiPhieuText)}`
                 : '—';
             const ttStyle = isVang ? 'color:#B91C1C;font-weight:700' : 'color:#0F172A;font-weight:600';
+            const cancelBtn = item.coTheHuyThuCong
+                ? `<div style="margin-top:6px"><button type="button" class="btn btn-sm btn-lt-danger-outline" onclick="moModalHuyThuCong(${item.maPhieuHen})">Hủy lịch</button></div>`
+                : '';
             return `<tr class="${rowCls}">
                 <td class="font-mono">${_ltEsc(item.ngayKham)}${todayTag}<br/>${_ltEsc(item.khungGio)}</td>
                 <td class="font-mono">${_ltEsc(item.maDatHen)}</td>
                 <td>${_ltEsc(item.tenChuyenKhoa)} · ${_ltEsc(item.tenPhong)}<br/><span style="font-size:var(--text-xs);color:#64748B">${_ltEsc(item.hoTenBacSi)}</span></td>
                 <td style="font-size:var(--text-xs);color:#475569">${_ltEsc(item.lyDoKhamSoBo)}</td>
                 <td class="font-mono" style="font-size:var(--text-xs)">${_ltEsc(item.kenhDatLich)}<br/>${_ltEsc(item.thoiGianTaoPhieu)}</td>
-                <td><span style="${ttStyle}">${_ltEsc(item.trangThaiHenText)}</span><div style="font-size:var(--text-xs);color:#64748B;margin-top:2px">${hdText}</div></td>
+                <td><span style="${ttStyle}">${_ltEsc(item.trangThaiHenText)}</span><div style="font-size:var(--text-xs);color:#64748B;margin-top:2px">${hdText}</div>${cancelBtn}</td>
             </tr>`;
         }).join('');
 
@@ -1070,10 +1117,87 @@ async function moChiTietBenhNhan(maBenhNhan) {
     }
 }
 
+function moModalHuyThuCong(maPhieuHen) {
+    const item = _cbDetailItems.find(x => x.maPhieuHen === maPhieuHen);
+    if (!item || !_cbCurrentBn) return;
+    _huyTarget = { maPhieuHen, maBenhNhan: _cbCurrentBn.maBenhNhan };
+
+    const sumEl = document.getElementById('huy-summary');
+    sumEl.innerHTML = `
+        <div><strong>Mã hẹn:</strong> <span class="font-mono">${_ltEsc(item.maDatHen)}</span></div>
+        <div><strong>Bệnh nhân:</strong> ${_ltEsc(_cbCurrentBn.tenBenhNhan)}</div>
+        <div><strong>Ngày &amp; Giờ khám:</strong> <span class="font-mono">${_ltEsc(item.ngayKham)} · ${_ltEsc(item.khungGio)}</span></div>
+        <div><strong>Khám tại:</strong> ${_ltEsc(item.tenChuyenKhoa)} · ${_ltEsc(item.tenPhong)} · ${_ltEsc(item.hoTenBacSi)}</div>`;
+
+    const lyDoEl = document.getElementById('huy-lydo');
+    const errEl = document.getElementById('huy-error');
+    const btnEl = document.getElementById('huy-btn-confirm');
+    if (lyDoEl) lyDoEl.value = '';
+    if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Xác nhận hủy lịch'; }
+
+    document.getElementById('modal-huy-thucong')?.classList.add('is-open');
+    setTimeout(() => lyDoEl?.focus(), 50);
+}
+
+function dongModalHuyThuCong() {
+    _huyTarget = null;
+    document.getElementById('modal-huy-thucong')?.classList.remove('is-open');
+}
+
+async function xacNhanHuyThuCong() {
+    if (!_huyTarget) return;
+    const lyDoEl = document.getElementById('huy-lydo');
+    const errEl = document.getElementById('huy-error');
+    const btnEl = document.getElementById('huy-btn-confirm');
+    const lyDo = (lyDoEl?.value || '').trim();
+
+    if (lyDo.length < 3) {
+        if (errEl) {
+            errEl.textContent = 'Vui lòng nhập lý do hủy lịch (tối thiểu 3 ký tự).';
+            errEl.style.display = '';
+        }
+        lyDoEl?.focus();
+        return;
+    }
+
+    if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Đang xử lý...'; }
+
+    try {
+        const res = await fetch('/LeTan/HuyPhieuAjax', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: `__RequestVerificationToken=${encodeURIComponent(_ltCsrf)}&maPhieuHen=${encodeURIComponent(_huyTarget.maPhieuHen)}&lyDoHuy=${encodeURIComponent(lyDo)}`
+        });
+        const d = await res.json();
+        if (!res.ok || !d.ok) {
+            if (errEl) {
+                errEl.textContent = d.error || 'Không thể hủy lịch hẹn.';
+                errEl.style.display = '';
+            }
+            if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Xác nhận hủy lịch'; }
+            return;
+        }
+
+        const maBn = _huyTarget.maBenhNhan;
+        dongModalHuyThuCong();
+        await moChiTietBenhNhan(maBn);
+        await dongBoLeTanRealtime();
+    } catch {
+        if (errEl) {
+            errEl.textContent = 'Lỗi kết nối máy chủ. Vui lòng thử lại.';
+            errEl.style.display = '';
+        }
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Xác nhận hủy lịch'; }
+    }
+}
+
 document.getElementById('modal-canhbao-dathen')?.addEventListener('click', (e) => {
     if (e.target.id === 'modal-canhbao-dathen') dongModalCanhBao();
 });
 document.addEventListener('keydown', (e) => {
+    if (document.getElementById('modal-huy-thucong')?.classList.contains('is-open')) return;
     if (e.key === 'Escape' && document.getElementById('modal-canhbao-dathen')?.classList.contains('is-open')) {
         dongModalCanhBao();
     }

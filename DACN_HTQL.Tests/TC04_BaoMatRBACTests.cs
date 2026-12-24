@@ -35,9 +35,13 @@ public class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions
         }
 
         var role = roleHeader.ToString();
+        var userId = Request.Headers.TryGetValue("X-Test-UserId", out var uidHeader)
+            && !string.IsNullOrWhiteSpace(uidHeader)
+            ? uidHeader.ToString()
+            : "999";
         var claims = new List<Claim>
         {
-            new Claim(ClaimTypes.NameIdentifier, "999"),
+            new Claim(ClaimTypes.NameIdentifier, userId),
             new Claim(ClaimTypes.Name, $"user_{role.ToLower()}"),
             new Claim(ClaimTypes.Role, role)
         };
@@ -86,7 +90,7 @@ public class TC04_BaoMatRBACTests : IClassFixture<CustomWebApplicationFactory>
         TestDbFixture.EnsureDatabaseInitializedAsync().Wait();
     }
 
-    private HttpClient CreateClientWithRole(string? role, bool followRedirects = false)
+    private HttpClient CreateClientWithRole(string? role, bool followRedirects = false, string? userId = null)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -96,6 +100,11 @@ public class TC04_BaoMatRBACTests : IClassFixture<CustomWebApplicationFactory>
         if (!string.IsNullOrEmpty(role))
         {
             client.DefaultRequestHeaders.Add("X-Test-Role", role);
+        }
+
+        if (!string.IsNullOrEmpty(userId))
+        {
+            client.DefaultRequestHeaders.Add("X-Test-UserId", userId);
         }
 
         return client;
@@ -236,5 +245,46 @@ public class TC04_BaoMatRBACTests : IClassFixture<CustomWebApplicationFactory>
         var response = await client.GetAsync("/Admin");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task BenhNhanKhac_XemPhieuHenCuaNguoiKhac_BiChan403()
+    {
+        using var db = TestDbFixture.CreateContext();
+        var phieuCuaA = await db.PhieuDatHens
+            .Include(p => p.BenhNhan)
+            .FirstAsync();
+
+        var clientB = CreateClientWithRole("BenhNhan", followRedirects: false, userId: "99999");
+        var response = await clientB.GetAsync($"/DatLich/PhieuHen?maDatHen={Uri.EscapeDataString(phieuCuaA.MaDatHen)}");
+
+        Assert.True(
+            response.StatusCode == HttpStatusCode.Forbidden ||
+            response.StatusCode == HttpStatusCode.Redirect ||
+            response.StatusCode == HttpStatusCode.Found,
+            $"Expected 403 Forbidden or Redirect, but got {response.StatusCode}");
+
+        if (response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Found)
+        {
+            var location = response.Headers.Location?.ToString() ?? "";
+            Assert.Contains("KhongCoQuyen", location, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public async Task BenhNhanKhac_TraCuuBangMaCuaNguoiKhac_KhongLoDuLieu()
+    {
+        using var db = TestDbFixture.CreateContext();
+        var phieuCuaA = await db.PhieuDatHens
+            .Include(p => p.BenhNhan)
+            .FirstAsync();
+
+        var clientB = CreateClientWithRole("BenhNhan", followRedirects: true, userId: "99999");
+        var response = await clientB.GetAsync($"/DatLich/TraCuu?q={Uri.EscapeDataString(phieuCuaA.MaDatHen)}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("class=\"appt-card\"", html);
+        Assert.DoesNotContain(phieuCuaA.BenhNhan.TenBenhNhan, html);
     }
 }

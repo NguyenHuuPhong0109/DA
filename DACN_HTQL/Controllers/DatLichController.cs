@@ -258,6 +258,7 @@ public class DatLichController : Controller
     }
 
     // ─── Phiếu hẹn điện tử ──────────────────────────────────────────────────
+    [Authorize]
     public async Task<IActionResult> PhieuHen(string maDatHen)
     {
         var phieu = await _db.PhieuDatHens
@@ -272,6 +273,15 @@ public class DatLichController : Controller
             .FirstOrDefaultAsync(p => p.MaDatHen == maDatHen);
 
         if (phieu == null) return NotFound();
+
+        if (!LaNhanVienTiepNhan())
+        {
+            var (currentUserId, currentPhone) = await LayThongTinNguoiDungHienTaiAsync();
+            bool laChuSoHuu = (currentUserId > 0 && phieu.MaNguoiTao == currentUserId)
+                || (!string.IsNullOrEmpty(currentPhone) && phieu.BenhNhan.SoDienThoai == currentPhone);
+            if (!laChuSoHuu)
+                return Forbid();
+        }
 
         var sdt = phieu.BenhNhan.SoDienThoai;
         var vm = new PhieuHenDienTuVM
@@ -320,63 +330,56 @@ public class DatLichController : Controller
     }
 
     // ─── Tra cứu ────────────────────────────────────────────────────────────
+    [Authorize]
     public async Task<IActionResult> TraCuu(string? q)
     {
         ViewData["Title"] = "Tra cứu lịch hẹn";
         var vm = new KetQuaTraCuuVM { TuKhoa = q };
+        bool laNhanVien = LaNhanVienTiepNhan();
+        var (currentUserId, currentPhone) = laNhanVien ? (0, (string?)null) : await LayThongTinNguoiDungHienTaiAsync();
 
         if (string.IsNullOrWhiteSpace(q))
         {
-            // Nếu đã đăng nhập → lấy SĐT từ TaiKhoan điền sẵn vào ô tra cứu và tải danh sách phiếu theo SĐT đó
-            if (User.Identity?.IsAuthenticated == true)
-            {
-                TaiKhoan? tk = null;
-                if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var maTaiKhoan))
-                {
-                    tk = await _db.TaiKhoans.AsNoTracking()
-                        .FirstOrDefaultAsync(t => t.MaTaiKhoan == maTaiKhoan);
-                }
-                if (tk == null && !string.IsNullOrEmpty(User.Identity.Name))
-                {
-                    var ten = User.Identity.Name;
-                    tk = await _db.TaiKhoans.AsNoTracking()
-                        .FirstOrDefaultAsync(t => t.TenTaiKhoan == ten);
-                }
+            if (laNhanVien) return View(vm);
 
-                var sdt = tk?.SoDienThoai?.Trim();
-                if (!string.IsNullOrEmpty(sdt))
-                {
-                    vm.TuKhoa = sdt;
-                    vm.DanhSachPhieu = await LayDanhSachPhieuAsync(
-                        p => p.BenhNhan.SoDienThoai == sdt);
-                }
-                else if (tk != null)
-                {
-                    vm.DanhSachPhieu = await LayDanhSachPhieuAsync(
-                        p => p.MaNguoiTao == tk.MaTaiKhoan);
-                }
+            if (!string.IsNullOrEmpty(currentPhone))
+            {
+                vm.TuKhoa = currentPhone;
+                vm.DanhSachPhieu = await LayDanhSachPhieuAsync(
+                    p => (currentUserId > 0 && p.MaNguoiTao == currentUserId) || p.BenhNhan.SoDienThoai == currentPhone);
+            }
+            else if (currentUserId > 0)
+            {
+                vm.DanhSachPhieu = await LayDanhSachPhieuAsync(
+                    p => p.MaNguoiTao == currentUserId);
             }
             return View(vm);
         }
 
-        // Tra theo MaDatHen hoặc SoDienThoai
-        List<PhieuHenTraCuuVM> results;
-        if (q.StartsWith("BK", StringComparison.OrdinalIgnoreCase))
+        var tuKhoa = q.Trim();
+        bool timTheoMa = tuKhoa.StartsWith("BK", StringComparison.OrdinalIgnoreCase);
+        var tuKhoaUpper = tuKhoa.ToUpper();
+
+        if (laNhanVien)
         {
-            results = await LayDanhSachPhieuAsync(
-                p => p.MaDatHen == q.Trim().ToUpper());
+            vm.DanhSachPhieu = timTheoMa
+                ? await LayDanhSachPhieuAsync(p => p.MaDatHen == tuKhoaUpper)
+                : await LayDanhSachPhieuAsync(p => p.BenhNhan.SoDienThoai == tuKhoa);
         }
         else
         {
-            results = await LayDanhSachPhieuAsync(
-                p => p.BenhNhan.SoDienThoai == q.Trim());
+            vm.DanhSachPhieu = timTheoMa
+                ? await LayDanhSachPhieuAsync(p =>
+                    p.MaDatHen == tuKhoaUpper &&
+                    ((currentUserId > 0 && p.MaNguoiTao == currentUserId) || (!string.IsNullOrEmpty(currentPhone) && p.BenhNhan.SoDienThoai == currentPhone)))
+                : await LayDanhSachPhieuAsync(p =>
+                    p.BenhNhan.SoDienThoai == tuKhoa &&
+                    ((currentUserId > 0 && p.MaNguoiTao == currentUserId) || (!string.IsNullOrEmpty(currentPhone) && p.BenhNhan.SoDienThoai == currentPhone)));
         }
 
-        vm.DanhSachPhieu = results;
         return View(vm);
     }
 
-    // ─── AJAX: Tiến độ hàng đợi (poll mỗi 15s) ─────────────────────────────
     [HttpGet]
     public async Task<IActionResult> TienDoHangDoi(int maPhong, int? soThuTu, int? maPhieu = null)
     {
@@ -384,14 +387,41 @@ public class DatLichController : Controller
         return Json(dto);
     }
 
-    // ─── AJAX: Tra cứu BenhNhan nhanh theo SoDienThoai ─────────────────────
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> TraCuuBenhNhan(string sdt)
     {
-        bool leTanMode = User.IsInRole("LeTan") || User.IsInRole("Admin");
-        var result = await _datLichSvc.TraCuuBenhNhanAsync(sdt, leTanMode);
+        var cleanSdt = (sdt ?? "").Trim();
+        bool leTanMode = LaNhanVienTiepNhan();
+        if (!leTanMode)
+        {
+            var (_, currentPhone) = await LayThongTinNguoiDungHienTaiAsync();
+            if (string.IsNullOrEmpty(currentPhone) || !string.Equals(cleanSdt, currentPhone, StringComparison.Ordinal))
+                return Forbid();
+        }
+        var result = await _datLichSvc.TraCuuBenhNhanAsync(cleanSdt, leTanMode);
         if (result == null) return Json(null);
         return Json(result);
+    }
+
+    private bool LaNhanVienTiepNhan() => User.IsInRole("Admin") || User.IsInRole("LeTan");
+
+    private async Task<(int UserId, string? Phone)> LayThongTinNguoiDungHienTaiAsync()
+    {
+        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
+        TaiKhoan? tk = null;
+        if (userId > 0)
+        {
+            tk = await _db.TaiKhoans.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.MaTaiKhoan == userId);
+        }
+        if (tk == null && !string.IsNullOrEmpty(User.Identity?.Name))
+        {
+            var ten = User.Identity.Name;
+            tk = await _db.TaiKhoans.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.TenTaiKhoan == ten);
+        }
+        return (userId, tk?.SoDienThoai?.Trim());
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────

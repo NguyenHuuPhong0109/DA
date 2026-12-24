@@ -564,7 +564,8 @@ public class AdminController : Controller
         }
 
         var loi = await _caTrucService.KiemTraTrungCaAsync(
-            vm.MaBacSi, vm.MaPhong, vm.NgayTruc, vm.CaLamViec);
+            vm.MaBacSi, vm.MaPhong, vm.NgayTruc, vm.CaLamViec,
+            gioBatDauCa: vm.GioBatDauCa, gioKetThucCa: vm.GioKetThucCa);
         if (loi != null)
         {
             ModelState.AddModelError("", loi);

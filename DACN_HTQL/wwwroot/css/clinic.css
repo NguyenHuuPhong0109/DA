@@ -1205,6 +1205,46 @@ html, body {
   background: rgba(15, 23, 42, 0.4);
 }
 .cb-modal-overlay.is-open { display: flex; }
+.cb-modal-overlay--top { z-index: 1300; }
+.cb-huy-summary {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: var(--radius-input);
+  padding: 10px 12px;
+  font-size: var(--text-sm);
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cb-form-error {
+  margin-top: 6px;
+  font-size: var(--text-xs);
+  color: #DC2626;
+  font-weight: 500;
+}
+.btn-lt-danger-outline {
+  background: #FFFFFF;
+  border: 1px solid #DC2626;
+  color: #DC2626;
+}
+.btn-lt-danger-outline:hover {
+  background: #FEF2F2;
+  color: #B91C1C;
+}
+.btn-lt-danger {
+  background: #DC2626;
+  border: 1px solid #DC2626;
+  color: #FFFFFF;
+}
+.btn-lt-danger:hover {
+  background: #B91C1C;
+  border-color: #B91C1C;
+}
+.btn-lt-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 .cb-modal {
   width: 94vw;
   max-width: 780px;
