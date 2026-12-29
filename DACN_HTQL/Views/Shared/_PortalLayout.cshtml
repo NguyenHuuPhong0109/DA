@@ -202,7 +202,7 @@
       <main class="portal-content" id="main-content" style="max-width: 1360px; margin: 0 auto; width: 100%;">
         @if (TempData["SuccessMessage"] != null)
         {
-          <div class="alert alert--success" role="alert" style="margin-bottom:var(--space-lg)">
+          <div class="alert alert--success" role="alert" data-auto-dismiss="10000" style="margin-bottom:var(--space-lg)">
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
             <span>@TempData["SuccessMessage"]</span>
           </div>
@@ -245,6 +245,24 @@
     if (_portalToggleBtn) _portalToggleBtn.addEventListener('click', _openMobileSidebar);
     if (_portalCloseBtn)  _portalCloseBtn.addEventListener('click', _closeMobileSidebar);
     if (_portalBackdrop)  _portalBackdrop.addEventListener('click', _closeMobileSidebar);
+
+    document.querySelectorAll('[data-auto-dismiss]').forEach((el) => {
+      const delay = parseInt(el.getAttribute('data-auto-dismiss') || '10000', 10);
+      setTimeout(() => {
+        el.style.maxHeight = el.scrollHeight + 'px';
+        el.style.overflow = 'hidden';
+        void el.offsetHeight;
+        el.classList.add('alert--dismissing');
+        let removed = false;
+        const cleanup = () => {
+          if (removed) return;
+          removed = true;
+          el.remove();
+        };
+        el.addEventListener('transitionend', cleanup, { once: true });
+        setTimeout(cleanup, 500);
+      }, delay);
+    });
   </script>
   <script src="~/js/password-hold-toggle.js" asp-append-version="true"></script>
   <script src="~/js/portal-clock.js" asp-append-version="true"></script>

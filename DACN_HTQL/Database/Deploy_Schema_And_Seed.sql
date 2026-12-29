@@ -235,7 +235,7 @@ IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = N'IX_PhieuDatHen_MaNguoiTa
     CREATE INDEX [IX_PhieuDatHen_MaNguoiTao] ON [PhieuDatHen] ([MaNguoiTao]);
 
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = N'UX_PhieuDatHen_KhungGio_HieuLuc')
-    CREATE UNIQUE INDEX [UX_PhieuDatHen_KhungGio_HieuLuc] ON [PhieuDatHen] ([MaKhungGio]) WHERE [TrangThaiHen] NOT IN (N'DaHuy');
+    CREATE UNIQUE INDEX [UX_PhieuDatHen_KhungGio_HieuLuc] ON [PhieuDatHen] ([MaKhungGio]) WHERE [TrangThaiHen] <> N'DaHuy';
 
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = N'UX_PhieuDatHen_MaDatHen')
     CREATE UNIQUE INDEX [UX_PhieuDatHen_MaDatHen] ON [PhieuDatHen] ([MaDatHen]);
@@ -254,43 +254,70 @@ GO
 IF NOT EXISTS (SELECT * FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261119104438_InitialCreate')
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261119104438_InitialCreate', N'11.0.0');
+    VALUES (N'20261119104438_InitialCreate', N'11.0.1');
 END;
 GO
 
--- 5. NẠP DỮ LIỆU CƠ BẢN (CHỈ NẠP NẾU BẢNG VaiTro RỖNG)
+-- 5. NẠP DỮ LIỆU DANH MỤC CƠ BẢN (10 chuyên khoa, 20 phòng khám, 37 bác sĩ; chỉ nạp nếu VaiTro rỗng)
 IF NOT EXISTS (SELECT 1 FROM [VaiTro])
 BEGIN
     -- A. Vai trò
     SET IDENTITY_INSERT [VaiTro] ON;
     INSERT INTO [VaiTro] ([MaVaiTro], [TenVaiTro], [MoTa]) VALUES
-    (1, N'Admin', N'Quản trị viên toàn quyền hệ thống'),
-    (2, N'LeTan', N'Nhân viên lễ tân tiếp nhận & phân luồng hàng đợi'),
-    (3, N'BacSi', N'Bác sĩ khám bệnh & điều khiển buồng khám'),
-    (4, N'BenhNhan', N'Bệnh nhân đăng ký & đặt lịch trực tuyến');
+    (1, N'Admin', N'Vai trò Admin'),
+    (2, N'LeTan', N'Vai trò LeTan'),
+    (3, N'BacSi', N'Vai trò BacSi'),
+    (4, N'BenhNhan', N'Vai trò BenhNhan');
     SET IDENTITY_INSERT [VaiTro] OFF;
 
-    -- B. Tài khoản demo (Mật khẩu: 123456 - Mã băm BCrypt chuẩn)
+    -- B. Tài khoản mẫu nội bộ (42 tài khoản: admin, letan01, bacsi01..bacsi37, benhnhan01..benhnhan03 - băm BCrypt)
     SET IDENTITY_INSERT [TaiKhoan] ON;
     INSERT INTO [TaiKhoan] ([MaTaiKhoan], [TenTaiKhoan], [MatKhau], [SoDienThoai], [TrangThai], [MaVaiTro]) VALUES
-    (1, N'admin',       N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0900000001', N'HoatDong', 1),
-    (2, N'letan01',     N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0900000002', N'HoatDong', 2),
-    (3, N'bacsi01',     N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234561', N'HoatDong', 3),
-    (4, N'bacsi02',     N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234562', N'HoatDong', 3),
-    (5, N'bacsi03',     N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234563', N'HoatDong', 3),
-    (6, N'bacsi04',     N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234564', N'HoatDong', 3),
-    (7, N'bacsi05',     N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234565', N'HoatDong', 3),
-    (8, N'bacsi06',     N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234566', N'HoatDong', 3),
-    (9, N'bacsi07',     N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234567', N'HoatDong', 3),
-    (10, N'bacsi08',    N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234568', N'HoatDong', 3),
-    (11, N'bacsi09',    N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234569', N'HoatDong', 3),
-    (12, N'bacsi10',    N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0901234570', N'HoatDong', 3),
-    (13, N'benhnhan01', N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0912345671', N'HoatDong', 4),
-    (14, N'benhnhan02', N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0912345672', N'HoatDong', 4),
-    (15, N'benhnhan03', N'$2a$11$MsAbwKSyL/l6fcrYb3wjQuxPfS4S9R3sKT.8T8gvU3XMgSWFaFiR6', N'0912345673', N'HoatDong', 4);
+    (1, N'admin', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0900000001', N'HoatDong', 1),
+    (2, N'letan01', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0900000002', N'HoatDong', 2),
+    (3, N'bacsi01', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234561', N'HoatDong', 3),
+    (4, N'bacsi02', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234562', N'HoatDong', 3),
+    (5, N'bacsi03', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234563', N'HoatDong', 3),
+    (6, N'bacsi04', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234564', N'HoatDong', 3),
+    (7, N'bacsi05', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234565', N'HoatDong', 3),
+    (8, N'bacsi06', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234566', N'HoatDong', 3),
+    (9, N'bacsi07', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234567', N'HoatDong', 3),
+    (10, N'bacsi08', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234568', N'HoatDong', 3),
+    (11, N'bacsi09', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234569', N'HoatDong', 3),
+    (12, N'bacsi10', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0901234570', N'HoatDong', 3),
+    (13, N'benhnhan01', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0912345671', N'HoatDong', 4),
+    (14, N'benhnhan02', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0912345672', N'HoatDong', 4),
+    (15, N'benhnhan03', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0912345673', N'HoatDong', 4),
+    (16, N'bacsi11', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100011', N'HoatDong', 3),
+    (17, N'bacsi12', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100012', N'HoatDong', 3),
+    (18, N'bacsi13', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100013', N'HoatDong', 3),
+    (19, N'bacsi14', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100014', N'HoatDong', 3),
+    (20, N'bacsi15', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100015', N'HoatDong', 3),
+    (21, N'bacsi16', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100016', N'HoatDong', 3),
+    (22, N'bacsi17', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100017', N'HoatDong', 3),
+    (23, N'bacsi18', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100018', N'HoatDong', 3),
+    (24, N'bacsi19', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100019', N'HoatDong', 3),
+    (25, N'bacsi20', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100020', N'HoatDong', 3),
+    (26, N'bacsi21', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100021', N'HoatDong', 3),
+    (27, N'bacsi22', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100022', N'HoatDong', 3),
+    (28, N'bacsi23', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100023', N'HoatDong', 3),
+    (29, N'bacsi24', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100024', N'HoatDong', 3),
+    (30, N'bacsi25', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100025', N'HoatDong', 3),
+    (31, N'bacsi26', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100026', N'HoatDong', 3),
+    (32, N'bacsi27', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100027', N'HoatDong', 3),
+    (33, N'bacsi28', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100028', N'HoatDong', 3),
+    (34, N'bacsi29', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100029', N'HoatDong', 3),
+    (35, N'bacsi30', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100030', N'HoatDong', 3),
+    (36, N'bacsi31', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100031', N'HoatDong', 3),
+    (37, N'bacsi32', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100032', N'HoatDong', 3),
+    (38, N'bacsi33', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100033', N'HoatDong', 3),
+    (39, N'bacsi34', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100034', N'HoatDong', 3),
+    (40, N'bacsi35', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100035', N'HoatDong', 3),
+    (41, N'bacsi36', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100036', N'HoatDong', 3),
+    (42, N'bacsi37', N'$2a$11$VGBjrP9jy39XE7oxmVPW0uc.EGf6ZKSTY0cFeHmyZc9JfLhVtafma', N'0935100037', N'HoatDong', 3);
     SET IDENTITY_INSERT [TaiKhoan] OFF;
 
-    -- C. Chuyên khoa
+    -- C. Chuyên khoa (10 chuyên khoa)
     SET IDENTITY_INSERT [ChuyenKhoa] ON;
     INSERT INTO [ChuyenKhoa] ([MaChuyenKhoa], [TenChuyenKhoa], [MoTa], [TrangThai]) VALUES
     (1, N'Nội tổng quát',      N'Khám và điều trị các bệnh lý nội khoa người lớn, tim mạch, tiêu hóa, hô hấp', N'HoatDong'),
@@ -305,45 +332,79 @@ BEGIN
     (10, N'Răng Hàm Mặt',      N'Khám nha khoa tổng quát, điều trị tủy, nhổ răng khôn, phục hình răng sứ và niềng răng', N'HoatDong');
     SET IDENTITY_INSERT [ChuyenKhoa] OFF;
 
-    -- D. Phòng khám
+    -- D. Phòng khám (20 phòng liền kề: mỗi chuyên khoa 2 phòng)
     SET IDENTITY_INSERT [PhongKham] ON;
     INSERT INTO [PhongKham] ([MaPhong], [TenPhong], [ViTri], [MaChuyenKhoa], [TrangThai]) VALUES
-    (1, N'Phòng 1',  N'Tầng 1 - Khu A', 1, N'HoatDong'),
-    (2, N'Phòng 2',  N'Tầng 1 - Khu A', 2, N'HoatDong'),
-    (3, N'Phòng 3',  N'Tầng 1 - Khu A', 3, N'HoatDong'),
-    (4, N'Phòng 4',  N'Tầng 2 - Khu B', 4, N'HoatDong'),
-    (5, N'Phòng 5',  N'Tầng 2 - Khu B', 5, N'HoatDong'),
-    (6, N'Phòng 6',  N'Tầng 2 - Khu B', 6, N'HoatDong'),
-    (7, N'Phòng 7',  N'Tầng 2 - Khu B', 7, N'HoatDong'),
-    (8, N'Phòng 8',  N'Tầng 3 - Khu C', 8, N'HoatDong'),
-    (9, N'Phòng 9',  N'Tầng 3 - Khu C', 9, N'HoatDong'),
-    (10, N'Phòng 10', N'Tầng 3 - Khu C', 10, N'HoatDong');
+    (1,  N'Phòng 1',  N'Tầng 1 - Khu A', 1,  N'HoatDong'),
+    (2,  N'Phòng 2',  N'Tầng 1 - Khu A', 1,  N'HoatDong'),
+    (3,  N'Phòng 3',  N'Tầng 1 - Khu A', 2,  N'HoatDong'),
+    (4,  N'Phòng 4',  N'Tầng 1 - Khu A', 2,  N'HoatDong'),
+    (5,  N'Phòng 5',  N'Tầng 1 - Khu A', 3,  N'HoatDong'),
+    (6,  N'Phòng 6',  N'Tầng 1 - Khu A', 3,  N'HoatDong'),
+    (7,  N'Phòng 7',  N'Tầng 2 - Khu B', 4,  N'HoatDong'),
+    (8,  N'Phòng 8',  N'Tầng 2 - Khu B', 4,  N'HoatDong'),
+    (9,  N'Phòng 9',  N'Tầng 2 - Khu B', 5,  N'HoatDong'),
+    (10, N'Phòng 10', N'Tầng 2 - Khu B', 5,  N'HoatDong'),
+    (11, N'Phòng 11', N'Tầng 2 - Khu B', 6,  N'HoatDong'),
+    (12, N'Phòng 12', N'Tầng 2 - Khu B', 6,  N'HoatDong'),
+    (13, N'Phòng 13', N'Tầng 2 - Khu B', 7,  N'HoatDong'),
+    (14, N'Phòng 14', N'Tầng 2 - Khu B', 7,  N'HoatDong'),
+    (15, N'Phòng 15', N'Tầng 3 - Khu C', 8,  N'HoatDong'),
+    (16, N'Phòng 16', N'Tầng 3 - Khu C', 8,  N'HoatDong'),
+    (17, N'Phòng 17', N'Tầng 3 - Khu C', 9,  N'HoatDong'),
+    (18, N'Phòng 18', N'Tầng 3 - Khu C', 9,  N'HoatDong'),
+    (19, N'Phòng 19', N'Tầng 3 - Khu C', 10, N'HoatDong'),
+    (20, N'Phòng 20', N'Tầng 3 - Khu C', 10, N'HoatDong');
     SET IDENTITY_INSERT [PhongKham] OFF;
 
-    -- E. Bác sĩ
+    -- E. Bác sĩ (37 bác sĩ phân bổ đều 3–5 bác sĩ / chuyên khoa)
     SET IDENTITY_INSERT [BacSi] ON;
     INSERT INTO [BacSi] ([MaBacSi], [HoTenBacSi], [HocVi], [SoDienThoai], [MaChuyenKhoa], [MaTaiKhoan], [TrangThai]) VALUES
-    (1, N'Nguyễn Minh Khôi',  N'BS.CKI',  N'0901234561', 1, 3, N'HoatDong'),
-    (2, N'Trần Ngọc Hân',     N'ThS.BS',   N'0901234562', 2, 4, N'HoatDong'),
-    (3, N'Lê Hoàng Phúc',     N'BS.CKI',  N'0901234563', 3, 5, N'HoatDong'),
-    (4, N'Phạm Thảo Vy',      N'ThS.BS',   N'0901234564', 4, 6, N'HoatDong'),
-    (5, N'Võ Quốc Bảo',       N'BS.CKII', N'0901234565', 5, 7, N'HoatDong'),
-    (6, N'Đặng Thùy Trang',   N'ThS.BS',   N'0901234566', 6, 8, N'HoatDong'),
-    (7, N'Hoàng Trung Kiên',  N'BS.CKI',  N'0901234567', 7, 9, N'HoatDong'),
-    (8, N'Bùi Lan Phương',    N'BS.CKII', N'0901234568', 8, 10, N'HoatDong'),
-    (9, N'Đoàn Quang Hải',    N'ThS.BS',   N'0901234569', 9, 11, N'HoatDong'),
-    (10, N'Ngô Thanh Tâm',    N'BS.CKI',  N'0901234570', 10, 12, N'HoatDong');
+    (1,  N'Nguyễn Minh Khôi',     N'BS.CKI',  N'0901234561', 1,  3,  N'HoatDong'),
+    (2,  N'Trần Ngọc Hân',        N'ThS.BS',  N'0901234562', 2,  4,  N'HoatDong'),
+    (3,  N'Lê Hoàng Phúc',        N'BS.CKI',  N'0901234563', 3,  5,  N'HoatDong'),
+    (4,  N'Phạm Thảo Vy',         N'ThS.BS',  N'0901234564', 4,  6,  N'HoatDong'),
+    (5,  N'Võ Quốc Bảo',          N'BS.CKII', N'0901234565', 5,  7,  N'HoatDong'),
+    (6,  N'Đặng Thùy Trang',      N'ThS.BS',  N'0901234566', 6,  8,  N'HoatDong'),
+    (7,  N'Hoàng Trung Kiên',     N'BS.CKI',  N'0901234567', 7,  9,  N'HoatDong'),
+    (8,  N'Bùi Lan Phương',       N'BS.CKII', N'0901234568', 8,  10, N'HoatDong'),
+    (9,  N'Đoàn Quang Hải',       N'ThS.BS',  N'0901234569', 9,  11, N'HoatDong'),
+    (10, N'Ngô Thanh Tâm',        N'BS.CKI',  N'0901234570', 10, 12, N'HoatDong'),
+    (11, N'Trần Quốc Tuấn',       N'TS.BS',   N'0935100011', 1,  16, N'HoatDong'),
+    (12, N'Lê Ngọc Minh Châu',    N'ThS.BS',  N'0935100012', 1,  17, N'HoatDong'),
+    (13, N'Phạm Hoàng Nam',       N'BS.CKI',  N'0935100013', 1,  18, N'HoatDong'),
+    (14, N'Võ Thị Thu Hà',        N'BS',      N'0935100014', 1,  19, N'HoatDong'),
+    (15, N'Đặng Minh Quân',       N'BS.CKII', N'0935100015', 2,  20, N'HoatDong'),
+    (16, N'Huỳnh Ngọc Lan Anh',   N'ThS.BS',  N'0935100016', 2,  21, N'HoatDong'),
+    (17, N'Đỗ Gia Khánh',         N'BS.CKI',  N'0935100017', 2,  22, N'HoatDong'),
+    (18, N'Bùi Phương Linh',      N'ThS.BS',  N'0935100018', 3,  23, N'HoatDong'),
+    (19, N'Nguyễn Hữu Thành',     N'BS.CKI',  N'0935100019', 3,  24, N'HoatDong'),
+    (20, N'Trần Thị Thanh Thảo',  N'BS.CKII', N'0935100020', 4,  25, N'HoatDong'),
+    (21, N'Lý Minh Hiếu',         N'ThS.BS',  N'0935100021', 4,  26, N'HoatDong'),
+    (22, N'Phan Ngọc Bảo Trâm',   N'BS',      N'0935100022', 4,  27, N'HoatDong'),
+    (23, N'Vũ Đình Trọng',        N'TS.BS',   N'0935100023', 5,  28, N'HoatDong'),
+    (24, N'Ngô Thị Khánh Vy',     N'BS.CKI',  N'0935100024', 5,  29, N'HoatDong'),
+    (25, N'Trịnh Quang Huy',      N'ThS.BS',  N'0935100025', 5,  30, N'HoatDong'),
+    (26, N'Dương Tấn Tài',        N'BS.CKII', N'0935100026', 6,  31, N'HoatDong'),
+    (27, N'Hoàng Mai Phương',     N'BS.CKI',  N'0935100027', 6,  32, N'HoatDong'),
+    (28, N'Lâm Đức Anh',          N'TS.BS',   N'0935100028', 7,  33, N'HoatDong'),
+    (29, N'Nguyễn Thị Hồng Nhung',N'ThS.BS',  N'0935100029', 7,  34, N'HoatDong'),
+    (30, N'Phạm Gia Huy',         N'BS.CKI',  N'0935100030', 7,  35, N'HoatDong'),
+    (31, N'Võ Ngọc Bích Tuyền',   N'BS.CKII', N'0935100031', 8,  36, N'HoatDong'),
+    (32, N'Đặng Thị Cẩm Tú',      N'ThS.BS',  N'0935100032', 8,  37, N'HoatDong'),
+    (33, N'Trần Thanh Tùng',      N'BS.CKI',  N'0935100033', 8,  38, N'HoatDong'),
+    (34, N'Lê Văn Hoàng',         N'ThS.BS',  N'0935100034', 9,  39, N'HoatDong'),
+    (35, N'Huỳnh Thị Kim Ngân',   N'BS',      N'0935100035', 9,  40, N'HoatDong'),
+    (36, N'Nguyễn Nhật Minh',     N'BS.CKI',  N'0935100036', 10, 41, N'HoatDong'),
+    (37, N'Bùi Thị Mỹ Duyên',     N'ThS.BS',  N'0935100037', 10, 42, N'HoatDong');
     SET IDENTITY_INSERT [BacSi] OFF;
 
-    -- F. Bệnh nhân
+    -- F. Bệnh nhân mẫu cơ bản (đồng bộ SoLanVangHen qua --reseed hoặc DACN_HTQL_DuLieuMau.sql)
     SET IDENTITY_INSERT [BenhNhan] ON;
     INSERT INTO [BenhNhan] ([MaBenhNhan], [TenBenhNhan], [SoDienThoai], [NamSinh], [GioiTinh], [Email], [SoLanVangHen]) VALUES
-    (1, N'Lê Tuấn Anh',        N'0912345671', 1990, N'Nam', N'tuananh.le90@gmail.com',    0),
-    (2, N'Trần Minh Châu',     N'0912345672', 1994, N'Nu',  N'minhchau.tran94@gmail.com', 1),
-    (3, N'Phạm Đức Thịnh',     N'0912345673', 1985, N'Nam', N'ducthinh.pham85@gmail.com', 0),
-    (4, N'Nguyễn Thành Long',  N'0988000101', 1988, N'Nam', N'thanhlong.nguyen88@gmail.com', 3),
-    (5, N'Hoàng Thị Thu Hà',   N'0988000102', 1995, N'Nu',  N'thuha.hoang95@gmail.com',   2),
-    (6, N'Vũ Quang Minh',      N'0988000103', 1982, N'Nam', N'quangminh.vu82@gmail.com',  3);
+    (1, N'Lê Tuấn Anh',        N'0912345671', 1990, N'Nam', N'tuananh.le90@gmail.com',       0),
+    (2, N'Trần Minh Châu',     N'0912345672', 1994, N'Nu',  N'minhchau.tran94@gmail.com',    0),
+    (3, N'Phạm Đức Thịnh',     N'0912345673', 1985, N'Nam', N'ducthinh.pham85@gmail.com',    0);
     SET IDENTITY_INSERT [BenhNhan] OFF;
 END;
 GO

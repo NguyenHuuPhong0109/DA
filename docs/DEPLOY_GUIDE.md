@@ -1,88 +1,62 @@
-﻿# HƯỚNG DẪN TRIỂN KHAI VÀ DEMO TRÊN ĐIỆN THOẠI (GIAI ĐOẠN 7)
+﻿# Hướng Dẫn Triển Khai & Demo Hệ Thống (`DACN_HTQL`)
 
-Tài liệu này cung cấp 02 giải pháp triển khai hệ thống **Phòng Khám Đa Khoa (DACN_HTQL)** với tên miền HTTPS hoàn toàn miễn phí, hỗ trợ kiểm thử toàn diện trên điện thoại di động (iOS Safari / Android Chrome) và phục vụ hội đồng chấm đề tài.
-
----
-
-## BẢNG TÀI KHOẢN KIỂM THỬ NHANH TRÊN ĐIỆN THOẠI
-
-Hệ thống đã tích hợp sẵn khối **"Tài khoản kiểm thử nhanh"** ngay tại màn hình đăng nhập (`/TaiKhoan/DangNhap`). Khi mở trên điện thoại, bạn chỉ cần bấm 1 chạm vào vai trò tương ứng để tự động điền thông tin:
-
-| Vai trò | Tên đăng nhập | Mật khẩu chung | Mục đích kiểm thử chính trên điện thoại |
-| :--- | :---: | :---: | :--- |
-| **Quản trị viên** | `admin` | `123456` | Quản lý ca trực, mở/khóa khung giờ, xem BI Dashboard & biểu đồ KPI |
-| **Lễ tân** | `letan01` | `123456` | Quét QR check-in, duyệt hẹn cảnh báo đỏ, cấp số vãng lai W |
-| **Bác sĩ** | `bacsi01` | `123456` | Điều khiển buồng khám, gọi số phát loa Bluetooth TTS tiếng Việt chuẩn |
-| **Bệnh nhân** | `benhnhan01` | `123456` | Đặt lịch khám 4 bước, nhận mã QR, tra cứu tiến độ buồng khám trực tiếp |
+Tài liệu hướng dẫn triển khai hệ thống **DACN_HTQL** (.NET 11.0 ASP.NET Core MVC + SQL Server 2022) trên môi trường cục bộ, kết nối Cloudflare Tunnel để demo di động và triển khai lên Shared Hosting.
 
 ---
 
-## CÁCH 1: DEMO TRÊN ĐIỆN THOẠI & BÁO CÁO HỘI ĐỒNG TỨC THÌ (CLOUDFLARE TUNNEL)
+## 1. Tài Khoản Demo Cục Bộ
 
-> **Ưu điểm vượt trội:**
-> - Cấp ngay tên miền **HTTPS có chứng chỉ hợp lệ** trong 5 giây mà không cần cấu hình NAT Router hay mở port modem.
-> - Điện thoại dùng mạng **4G/5G hoặc bất kỳ mạng Wi-Fi nào** đều truy cập được ngay lập tức.
-> - Phát huy trọn vẹn các tính năng Web API nâng cao yêu cầu HTTPS bảo mật: **Camera quét mã QR**, **Web Speech API**, **Web Audio API** và **Phát loa Bluetooth**.
+Khi chạy lệnh khởi tạo dữ liệu mẫu (`dotnet run --project DACN_HTQL -- --reseed`), hệ thống sinh sẵn tài khoản cho 4 vai trò:
+- **Quản trị viên (`Admin`):** `admin`
+- **Lễ tân (`LeTan`):** `letan01`
+- **Bác sĩ (`BacSi`):** `bacsi01` – `bacsi37` (phân bổ đều trên 10 chuyên khoa, 20 phòng khám `Phòng 1`–`Phòng 20`)
+- **Bệnh nhân (`BenhNhan`):** `benhnhan01` – `benhnhan03`
 
-### Các bước thực hiện:
+> Thông tin mật khẩu demo nội bộ được lưu riêng trong hồ sơ nghiệm thu (`05_MINH_CHUNG/TaiKhoan_Demo_NoiBo.txt`) và khối nút **"Tài khoản kiểm thử nhanh"** ở chế độ phát triển cục bộ.
 
-#### Bước 1: Khởi động công cụ tự động
-Tại thư mục gốc dự án (`Phong`), nhấp đúp chuột vào file:
-```text
-scripts/start-demo-tunnel.bat
-```
-*(Hoặc mở PowerShell tại thư mục gốc và gõ `.\scripts\start-demo-tunnel.bat`).*
+---
 
-#### Bước 2: Nhận liên kết HTTPS
-Hệ thống sẽ tự động khởi động ứng dụng web trên cổng `5000` và bật Cloudflare Quick Tunnel. Trên màn hình console, quan sát dòng chữ màu xanh có dạng:
-```text
-https://xxxxxxxx-xxxx-xxxx.trycloudflare.com
+## 2. Cách 1: Chạy Cục Bộ & Demo Điện Thoại Qua Cloudflare Tunnel
+
+> **Ưu điểm:** Cấp tên miền **HTTPS** hợp lệ để điện thoại iOS/Android dùng trực tiếp **Camera quét QR (`html5-qrcode`)**, **Web Audio / Hybrid TTS phát loa Bluetooth** và **SignalR thời gian thực**.
+
+### Lựa chọn A — Dùng giao diện điều khiển Windows WPF (Khuyên dùng)
+1. Nhấp đúp tệp `tools/launcher/Chay_Web_DACN.vbs`.
+2. Bấm **`Bật hệ thống`** để khởi chạy song song Web Server (`http://0.0.0.0:5000`, tắt ép chuyển hướng HTTPS để tránh vòng lặp `ERR_TOO_MANY_REDIRECTS` khi đi qua tunnel) và Cloudflare Tunnel (`--protocol http2`).
+3. Copy đường dẫn `https://*.trycloudflare.com` xuất hiện tự động trên giao diện launcher và mở trên điện thoại.
+4. Có thể bấm **`Hot Reload`** để cập nhật code web mà giữ nguyên link tunnel đang mở, hoặc **`Reseed DB`** ngay trên cửa sổ.
+
+### Lựa chọn B — Dùng Command Line / Batch Script
+```powershell
+# Chạy bằng script tự động
+.\scripts\start-demo-tunnel.bat
+
+# Hoặc chạy thủ công Web Server ở chế độ Tunnel:
+$env:TUNNEL_MODE = "1"
+$env:DisableHttpsRedirection = "true"
+dotnet run --project DACN_HTQL --no-launch-profile --urls http://0.0.0.0:5000
 ```
 
-#### Bước 3: Mở kiểm thử trên điện thoại
-1. Dán liên kết `https://*.trycloudflare.com` vào trình duyệt điện thoại (**Safari trên iPhone** hoặc **Chrome trên Android**).
-2. Vào trang đăng nhập $\to$ Chạm vào nút **"👨‍⚕️ Bác sĩ (bacsi01)"** $\to$ Bấm **"Đăng nhập"**.
-3. Tại màn hình Bác sĩ:
-   - Bấm nút **"Kiểm tra Loa"**: Trình duyệt sẽ phát tiếng chuông Ding-Dong và đọc to rõ ràng bằng giọng tiếng Việt chuẩn tự nhiên: *"Xin mời bệnh nhân số A không không một, Nguyễn Văn An, vào Phòng 101"*.
-   - Bấm **"Gọi số tiếp theo"** hoặc **"Gọi lại"**: Hệ thống tự động mở khóa âm thanh và phát loa mượt mà.
-4. Mở menu ngăn kéo trượt (Hamburger) ở góc trái màn hình $\to$ Bấm **"Đăng xuất"** $\to$ Chuyển sang vai trò **Lễ tân (`letan01`)** hoặc **Bệnh nhân (`benhnhan01`)** để trải nghiệm giao diện responsive 390px sắc nét.
-
 ---
 
-## CÁCH 2: TRIỂN KHAI ONLINE 24/7 TRÊN MONSTERASP.NET (MIỄN PHÍ)
-
-> **Phù hợp:** Treo demo trực tuyến dài ngày để giảng viên phản biện và hội đồng chấm bài truy cập bất kỳ lúc nào mà không cần giữ máy tính cá nhân hoạt động.
+## 3. Cách 2: Triển Khai Lên Hosting (IIS / MonsterASP.NET)
 
 ### Bước 1: Xuất bản gói ứng dụng (Publish Release)
-Mở terminal tại thư mục gốc dự án và chạy lệnh:
 ```powershell
 dotnet publish DACN_HTQL/DACN_HTQL.csproj -c Release -o ./publish
 ```
-Thư mục `./publish` sẽ được đóng gói hoàn chỉnh sẵn sàng tải lên hosting.
 
-### Bước 2: Đăng ký dịch vụ miễn phí tại MonsterASP.NET
-1. Truy cập [https://www.monsterasp.net](https://www.monsterasp.net) và đăng ký tài khoản miễn phí.
-2. Tạo một **Web Site** mới (hỗ trợ .NET 8 / 9 / 10 / 11). Hệ thống sẽ cấp tên miền miễn phí dạng:
-   ```text
-   http(s)://<ten-ban-chon>.runasp.net
-   ```
-3. Tạo một **MS SQL Server Database** miễn phí (dung lượng 1GB). Ghi lại thông tin kết nối:
-   - **Server:** `sql.monsterasp.net` (hoặc IP hosting cung cấp)
-   - **Database Name:** `db_xxxx`
-   - **User ID:** `user_xxxx`
-   - **Password:** `Mật khẩu bạn đặt`
+### Bước 2: Khởi tạo CSDL trên Hosting SQL Server
+1. Mở SQL Query Console trên Hosting (hoặc SSMS kết nối vào SQL Server Hosting).
+2. Thực thi tệp `DACN_HTQL/Database/Deploy_Schema_And_Seed.sql` (đã loại bỏ `CREATE DATABASE`/`USE` để chạy trực tiếp trên DB trống của shared hosting, bao gồm đủ 10 bảng 3NF, ràng buộc, 10 chuyên khoa, 20 phòng khám `Phòng 1`–`Phòng 20`, 37 bác sĩ và 42 tài khoản mẫu).
+3. *(Tùy chọn)* Nếu muốn nạp toàn bộ lịch trực 14 ngày quá khứ + 4 ngày tới và 75 bệnh nhân, dùng `DACN_HTQL/Database/DACN_HTQL.sql` kết hợp `DACN_HTQL/Database/DACN_HTQL_DuLieuMau.sql`, hoặc chạy `dotnet run --project DACN_HTQL -- --reseed` trỏ tới DB hosting.
 
-### Bước 3: Khởi tạo cấu trúc Database & Dữ liệu mẫu
-1. Trên bảng điều khiển của MonsterASP.NET, mở công cụ **SQL Query Console** (hoặc dùng SQL Server Management Studio kết nối vào DB hosting).
-2. Mở file [DACN_HTQL/Database/Deploy_Schema_And_Seed.sql](file:///c:/Users/Asus/Desktop/Phong/DACN_HTQL/Database/Deploy_Schema_And_Seed.sql), copy toàn bộ nội dung và dán vào cửa sổ Query.
-3. Bấm **Execute**. Toàn bộ 10 bảng (có đầy đủ constraints, index chống race condition, computed column `CoCanhBao`) và 9 tài khoản mẫu sẽ được nạp hoàn chỉnh.
-
-### Bước 4: Cấu hình Connection String cho môi trường Production
-Trong thư mục `./publish`, copy file `appsettings.Production.template.json` thành `appsettings.Production.json` và điền chuỗi kết nối thực tế:
+### Bước 3: Cấu hình chuỗi kết nối Production
+Trong thư mục `./publish`, sao chép `appsettings.Production.template.json` thành `appsettings.Production.json` và điền thông tin SQL Server Hosting:
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=sql.monsterasp.net;Database=db_xxxx;User Id=user_xxxx;Password=YourPassword123;TrustServerCertificate=True;MultipleActiveResultSets=True;"
+    "DefaultConnection": "Server=YOUR_HOSTING_SQL_SERVER;Database=DACN_HTQL;User Id=YOUR_DB_USERNAME;Password=YOUR_DB_PASSWORD;TrustServerCertificate=True;MultipleActiveResultSets=True;"
   },
   "DisableHttpsRedirection": true,
   "Logging": {
@@ -94,24 +68,15 @@ Trong thư mục `./publish`, copy file `appsettings.Production.template.json` t
   "AllowedHosts": "*"
 }
 ```
+*(Không commit `appsettings.Production.json` lên Git — tệp này đã được loại trừ trong `.gitignore`).*
 
-### Bước 5: Tải mã nguồn lên Hosting
-- Dùng công cụ **File Manager** trên web MonsterASP.NET hoặc phần mềm **FileZilla (FTP)**:
-  - Kết nối đến FTP hosting.
-  - Tải toàn bộ các file và thư mục bên trong `./publish` vào thư mục gốc `site/wwwroot/`.
-- Truy cập tên miền `https://<ten-ban-chon>.runasp.net` trên điện thoại để hoàn tất!
+### Bước 4: Đẩy lên thư mục gốc Hosting
+Tải toàn bộ nội dung bên trong `./publish` vào `site/wwwroot/` qua File Manager hoặc FTP để hoàn tất.
 
 ---
 
-## CÁC ĐIỂM CẢI TIẾN ĐẶC BIỆT DÀNH CHO DI ĐỘNG ĐÃ TÍCH HỢP
+## 4. Điểm Tối Ưu Vận Hành Trên Thiết Bị Di Động
 
-1. **Kiến trúc Hybrid TTS 2 tầng:**
-   - **Tầng 1 (Ưu tiên):** API Proxy Backend `/api/tts/speak?text=...` gọi qua dịch vụ Google TTS với định dạng MP3 trực tiếp. Nhờ đó, bất kể điện thoại Android, iPhone hay máy tính Windows thiếu gói ngôn ngữ `vi-VN` đều phát âm tiếng Việt tự nhiên 100%.
-   - **Tầng 2 (Dự phòng):** Tự động chuyển đổi sang Web Speech API nếu thiết bị mất kết nối mạng.
-   - **Chống chặn Autoplay di động:** Cơ chế `unlockAudio()` kích hoạt đồng bộ theo cử chỉ chạm (user gesture click) trước mọi lệnh gọi bất đồng bộ.
-   - **Chuẩn hóa phát âm số thứ tự:** Tự động phiên âm các mã số phiếu như `A-001` thành *"A không không một"*, `W-012` thành *"W không một hai"*, khắc phục triệt để lỗi đọc từ ngữ rời rạc.
-
-2. **Giao diện Responsive 390px chuyên dụng:**
-   - Cổng nội bộ tích hợp **Drawer Menu trượt (Offcanvas)** có lớp phủ mờ (backdrop) hiển thị đầy đủ tên, vai trò và nút Đăng xuất lớn.
-   - Toàn bộ bảng dữ liệu được bọc bởi `.table-wrap` / `.table-responsive` với thuộc tính `-webkit-overflow-scrolling: touch` giúp cuộn ngang mượt mà, không gây vỡ tỷ lệ trang.
-   - Vùng chạm các nút hành động lâm sàng đạt chuẩn tối thiểu `40px` $\times$ `40px`, chống bấm nhầm trên màn hình cảm ứng nhỏ.
+1. **Hybrid TTS 2 tầng + Mở khóa Audio:** Tầng 1 ưu tiên API Proxy `/api/tts/speak?text=...` (MP3 tiếng Việt chuẩn), tầng 2 dự phòng Web Speech API. Cơ chế `unlockAudio()` gắn theo cử chỉ chạm nút để vượt qua chính sách chặn autoplay trên iOS Safari / Android Chrome.
+2. **Camera Quét QR (`html5-qrcode`):** Quầy lễ tân hỗ trợ mở camera điện thoại/laptop quét trực tiếp mã QR từ màn hình phiếu hẹn của bệnh nhân để đối chiếu và check-in tức thì.
+3. **Đồng bộ thời gian thực SignalR (`ClinicRealtimeHub`):** Cập nhật tức thì lưới 20 phòng khám, hàng đợi thực tế, ca trực bác sĩ và danh sách theo dõi khách thường xuyên vắng hẹn mà không cần tải lại trang.

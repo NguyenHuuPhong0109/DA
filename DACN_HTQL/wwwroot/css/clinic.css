@@ -440,6 +440,19 @@ textarea.form-control {
   font-size: var(--text-sm);
 }
 .alert--success { background: #F0FDF4; border-color: #BBF7D0; color: #15803D; }
+.alert[data-auto-dismiss] {
+  transition: opacity 0.45s ease, transform 0.45s ease, max-height 0.45s ease, margin 0.45s ease, padding 0.45s ease, border-width 0.45s ease;
+}
+.alert.alert--dismissing {
+  opacity: 0 !important;
+  transform: translateY(-12px) !important;
+  max-height: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-width: 0 !important;
+}
 .alert--error   { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
 .alert--warning { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
 .alert--info    { background: #F0F9FF; border-color: #BAE6FD; color: #0369A1; }

@@ -490,3 +490,4 @@ _design-ref/
 publish/
 appsettings.Production.json
 *.bak
+*.zip

@@ -281,7 +281,7 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20261119104438_InitialCreate'
 )
 BEGIN
-    EXEC(N'CREATE UNIQUE INDEX [UX_PhieuDatHen_KhungGio_HieuLuc] ON [PhieuDatHen] ([MaKhungGio]) WHERE [TrangThaiHen] NOT IN (N''DaHuy'')');
+    EXEC(N'CREATE UNIQUE INDEX [UX_PhieuDatHen_KhungGio_HieuLuc] ON [PhieuDatHen] ([MaKhungGio]) WHERE [TrangThaiHen] <> N''DaHuy''');
 END;
 
 IF NOT EXISTS (
@@ -362,7 +362,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261119104438_InitialCreate', N'11.0.0');
+    VALUES (N'20261119104438_InitialCreate', N'11.0.1');
 END;
 
 COMMIT;

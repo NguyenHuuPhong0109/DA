@@ -14,8 +14,8 @@ DECLARE @MaChuyenKhoa INT = NULL; -- Tuỳ chọn lọc chuyên khoa (>0)
 DECLARE @MaBacSi INT = NULL;      -- Tuỳ chọn lọc bác sĩ (>0)
 
 PRINT '==============================================================================================';
-PRINT 'BÁO CÁO ĐỐI CHIẾU 4 CHỈ SỐ KPI HOẠT ĐỘNG PHÒNG KHÁM (SQL THUẦN)';
-PRINT 'Khoảng thời gian: ' + CONVERT(VARCHAR(10), @TuNgay, 103) + ' - ' + CONVERT(VARCHAR(10), @DenNgay, 103);
+PRINT N'BÁO CÁO ĐỐI CHIẾU 4 CHỈ SỐ KPI HOẠT ĐỘNG PHÒNG KHÁM (SQL THUẦN)';
+PRINT N'Khoảng thời gian: ' + CONVERT(VARCHAR(10), @TuNgay, 103) + ' - ' + CONVERT(VARCHAR(10), @DenNgay, 103);
 PRINT '==============================================================================================';
 
 -- ----------------------------------------------------------------------------------------------
@@ -24,7 +24,7 @@ PRINT '=========================================================================
 -- Làm tròn 1 chữ số thập phân (ROUND(..., 1))
 -- ----------------------------------------------------------------------------------------------
 SELECT 
-    'KPI 1: Tỷ lệ vắng hẹn (No-Show Rate %)' AS TenChiSo,
+    N'KPI 1: Tỷ lệ vắng hẹn (No-Show Rate %)' AS TenChiSo,
     COUNT(CASE WHEN p.TrangThaiHen = N'VangHen' THEN 1 END) AS SoPhieuVangHen,
     COUNT(CASE WHEN p.TrangThaiHen IN (N'DaXacNhan', N'DaCheckIn', N'DaKham', N'VangHen') THEN 1 END) AS TongPhieuHopLeMauSo,
     CAST(
@@ -51,7 +51,7 @@ WHERE c.NgayTruc BETWEEN @TuNgay AND @DenNgay
 -- Làm tròn 1 chữ số thập phân (ROUND(..., 1))
 -- ----------------------------------------------------------------------------------------------
 SELECT 
-    'KPI 2: Tỷ lệ hoàn thành khám (%)' AS TenChiSo,
+    N'KPI 2: Tỷ lệ hoàn thành khám (%)' AS TenChiSo,
     COUNT(CASE WHEN p.TrangThaiHen = N'DaKham' THEN 1 END) AS SoPhieuDaKham,
     COUNT(*) AS TongPhieuDatHenTrongKy,
     CAST(
@@ -78,7 +78,7 @@ WHERE c.NgayTruc BETWEEN @TuNgay AND @DenNgay
 -- Làm tròn 1 chữ số thập phân (ROUND(..., 1))
 -- ----------------------------------------------------------------------------------------------
 SELECT 
-    'KPI 3: Thời gian chờ khám trung bình (Phút)' AS TenChiSo,
+    N'KPI 3: Thời gian chờ khám trung bình (Phút)' AS TenChiSo,
     ROUND(SUM(CAST(DATEDIFF(SECOND, stt.ThoiGianCheckIn, stt.ThoiGianGoiSo) AS FLOAT) / 60.0), 1) AS TongSoPhutCho,
     COUNT(*) AS SoLuotDaGoiSo,
     CAST(
@@ -107,7 +107,7 @@ WHERE stt.NgayCapSo BETWEEN @TuNgay AND @DenNgay
 -- Làm tròn 1 chữ số thập phân (ROUND(..., 1))
 -- ----------------------------------------------------------------------------------------------
 SELECT 
-    'KPI 4: Tỷ lệ lấp đầy khung giờ (%)' AS TenChiSo,
+    N'KPI 4: Tỷ lệ lấp đầy khung giờ (%)' AS TenChiSo,
     COUNT(CASE WHEN kg.TrangThai IN (N'DaDat', N'TamKhoa') OR pdh.MaPhieuHen IS NOT NULL THEN 1 END) AS SoKhungGioDaDat,
     COUNT(*) AS TongKhungGioDatHen,
     CAST(
