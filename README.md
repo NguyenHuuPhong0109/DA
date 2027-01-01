@@ -49,11 +49,6 @@ DACN_HTQL/
 │   ├── TC06_DaBacSiChuyenKhoaTests.cs    # Kiểm chứng 10 chuyên khoa, 20 phòng, 37 bác sĩ & cô lập phòng
 │   └── TestDbFixture.cs                  # Fixture khởi tạo & dọn dẹp dữ liệu test cô lập
 │
-├── docs/                                 # Tài liệu kỹ thuật cốt lõi
-│   ├── DEPLOY_GUIDE.md                   # Hướng dẫn triển khai Local, Cloudflare Tunnel & Hosting
-│   ├── HUONG_DAN_CHAY_DEMO.md            # Kịch bản thuyết trình & vận hành demo 4 vai trò
-│   └── TEST_REPORT.md                    # Báo cáo kết quả kiểm thử (37/37 xUnit, 12/12 Integration, 4 KPI SQL)
-│
 ├── scripts/                              # Kịch bản tự động hóa
 │   ├── build_duotone_svgs.ps1            # Tạo bộ SVG duotone y khoa cho 10 chuyên khoa
 │   ├── start-demo-tunnel.bat             # Khởi chạy nhanh server + Cloudflare Tunnel
@@ -130,7 +125,4 @@ Tài khoản demo cục bộ cho 4 vai trò (`Admin`, `LeTan`, `BacSi`, `BenhNha
 
 ## Tài Liệu Tham Khảo
 
-- [Hướng dẫn triển khai & Demo di động](docs/DEPLOY_GUIDE.md)
-- [Hướng dẫn chạy Demo & Kịch bản thuyết trình](docs/HUONG_DAN_CHAY_DEMO.md)
-- [Báo cáo kết quả kiểm thử hệ thống](docs/TEST_REPORT.md)
 - [Hướng dẫn tái hiện Cơ sở dữ liệu](DACN_HTQL/Database/README_DATABASE.md)
